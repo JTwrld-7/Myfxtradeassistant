@@ -20,10 +20,6 @@ class Cursor:
     def lastrowid(self):
         return self.cursor.lastrowid
 
-    @property
-    def rowcount(self):
-        return self.cursor.rowcount
-
     def _row(self, values):
         return Row(zip((column[0] for column in self.cursor.description), values))
 
@@ -54,7 +50,12 @@ class CloudDatabase:
         return Cursor(self.connection.executemany(sql, list(parameters)))
 
     def executescript(self, script):
-        self.connection.executescript(script)
+        statement = ""
+        for line in script.splitlines(keepends=True):
+            statement += line
+            if sqlite3.complete_statement(statement):
+                self.execute(statement)
+                statement = ""
 
     def commit(self):
         self.connection.commit()
