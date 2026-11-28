@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: myfxtradeassistant
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: myfxtradeassistant-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: MYFX_DB_PATH
+        value: /var/data/myfxtradeassistant.db
+      - key: DEMO_EXECUTION_ENABLED
+        value: "false"
+      - key: MAX_SIGNAL_AGE_SECONDS
+        value: "300"
+      - key: BRIDGE_ONLINE_SECONDS
+        value: "45"
+      - key: TRADINGVIEW_WEBHOOK_SECRET
+        generateValue: true
+      - key: AUTH_BOOTSTRAP_TOKEN
+        generateValue: true
+      - key: BRIDGE_API_TOKEN
+        generateValue: true

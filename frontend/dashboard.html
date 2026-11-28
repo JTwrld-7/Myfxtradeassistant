@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyfxTradeassistant | Dashboard</title>
+  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <script src="navigation.js" defer></script>
+  <script src="auth.js?v=4-recovery"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html">
+          <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+          <span>MyfxTradeassistant</span>
+        </a>
+        <button class="secondary-button nav-toggle" type="button" aria-controls="main-menu" aria-expanded="false">Menu</button>
+        <nav class="site-menu" id="main-menu" aria-label="Main navigation">
+          <div class="nav-group">
+            <a class="nav-link" href="dashboard.html" aria-current="page">Dashboard</a>
+            <a class="nav-link" href="market.html">Markets</a>
+            <a class="nav-link" href="signals.html">Signals</a>
+            <a class="nav-link" href="testing.html">Testing</a>
+          </div>
+          <div class="nav-group nav-group--utility">
+            <a class="nav-link" href="notifications.html">Notifications</a>
+            <a class="nav-link" href="settings.html">Settings</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="topbar">
+        <div>
+          <h2>Dashboard</h2>
+        </div>
+      </div>
+
+      <section class="hero-card">
+        <div>
+          <h3>Account overview</h3>
+          <p>See whether MT5 is connected and whether the app can place demo orders.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="primary-button" href="market.html">Open price charts</a>
+          <button class="secondary-button" id="refreshBtn" type="button">Refresh</button>
+        </div>
+      </section>
+      <p id="dashboardStatus" role="status" style="color:var(--muted);"></p>
+
+      <div class="tile-grid" style="margin-top:20px;">
+        <div class="tile-card"><span class="tile-tag green">Account equity</span><h4 id="equityValue">—</h4><p id="accountCurrency">Waiting for MT5</p></div>
+        <div class="tile-card"><span class="tile-tag blue">Signals</span><h4 id="signalTotal">—</h4><p id="pendingCount">Pending manual review: —</p></div>
+        <div class="tile-card"><span class="tile-tag amber">MT5 connection</span><h4 id="bridgeTag">Checking…</h4><p id="bridgeMessage">Checking the demo connection</p></div>
+        <div class="tile-card"><span class="tile-tag red">Demo orders</span><h4 id="modeTag">Checking…</h4><p id="executionStatus">Checking order settings</p></div>
+      </div>
+      <div class="tile-grid" style="margin-top:16px;">
+        <div class="tile-card"><span class="tile-tag blue">Daily closed P/L</span><h4 id="dailyPnl">—</h4><p>Broker UTC-day realized P/L</p></div>
+        <div class="tile-card"><span class="tile-tag amber">Floating P/L</span><h4 id="floatingPnl">—</h4><p>Open MT5 positions</p></div>
+        <div class="tile-card"><span class="tile-tag green">Win rate</span><h4 id="winRate">—</h4><p id="closedCount">Closed broker deals: —</p></div>
+        <div class="tile-card"><span class="tile-tag red">Profit factor / drawdown</span><h4 id="profitDrawdown">—</h4><p>Trailing 365-day realized history</p></div>
+      </div>
+
+      <div class="info-grid" style="margin-top:20px;">
+        <div class="info-card" data-admin-only>
+          <h4>Demo order controls</h4>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button class="primary-button" id="autoDemoBtn" type="button" disabled>Enable auto demo</button>
+            <button class="secondary-button" id="manualBtn" type="button" disabled>Manual</button>
+            <button class="secondary-button" id="pauseBtn" type="button" disabled>Pause</button>
+            <button class="secondary-button" id="stopBtn" type="button" disabled>Emergency stop</button>
+            <button class="secondary-button" id="resetBtn" type="button" disabled>Reset stop</button>
+          </div>
+          <p style="margin-top:12px;" id="emergencyState">Emergency stop: not active</p>
+        </div>
+
+        <div class="info-card">
+          <h4>Broker</h4>
+          <ul>
+            <li id="brokerName">Broker / server: —</li>
+            <li id="accountType">Account type: —</li>
+            <li id="terminalName">Terminal: —</li>
+            <li id="lastHeartbeat">Last MT5 update: —</li>
+          </ul>
+        </div>
+
+        <div class="info-card">
+          <h4>Demo order status</h4>
+          <ul id="readinessList">
+            <li>Checking whether demo orders can be placed.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="info-card" style="margin-top:20px;">
+        <h4>Signal monitor</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Received</th>
+                <th>Symbol</th>
+                <th>Side</th>
+                <th>Entry</th>
+                <th>Stop / Target</th>
+                <th>R:R</th>
+                <th>Confidence</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="signalRows">
+              <tr><td colspan="9">Connect the API to view signals.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="info-card" style="margin-top:20px;">
+        <h4>Open MT5 positions</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ticket</th><th>Symbol / Side</th><th>Volume</th><th>Entry / Current</th><th>Stop / Target</th><th>Floating P/L</th></tr></thead>
+            <tbody id="positionRows"><tr><td colspan="6">Connect the dashboard and MT5 bridge to monitor positions.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="info-card" style="margin-top:20px;">
+        <h4>System events & notifications</h4>
+        <ul id="eventRows"><li>Connect to view recorded signals, order outcomes and safety events.</li></ul>
+      </div>
+      <footer class="site-footer">
+        <span>MT5 demo only · Live trading is not supported</span>
+        <span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let refreshTimer;
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+    function setConnected(connected) {
+      ['autoDemoBtn', 'manualBtn', 'pauseBtn', 'stopBtn', 'resetBtn'].forEach((id) => {
+        $(id).disabled = !connected || !MyfxAuth.isAdmin();
+      });
+    }
+
+    function renderSignals(signals) {
+      if (!signals || !signals.length) {
+        $('signalRows').innerHTML = '<tr><td colspan="9">No signals yet.</td></tr>';
+        return;
+      }
+
+      $('signalRows').innerHTML = signals.map((signal) => `
+        <tr>
+          <td>${escapeHtml(signal.received_at ? new Date(signal.received_at).toLocaleString() : '—')}</td>
+          <td>${escapeHtml(signal.symbol)}</td>
+          <td>${escapeHtml(signal.action)}</td>
+          <td>${escapeHtml(signal.entry ?? '—')}</td>
+          <td>${escapeHtml(signal.stop_loss ?? '—')} / ${escapeHtml(signal.take_profit ?? '—')}</td>
+          <td>${signal.risk_reward == null ? '—' : `${Number(signal.risk_reward).toFixed(2)}:1`}</td>
+          <td>${signal.confidence == null ? '—' : `${Number(signal.confidence).toFixed(0)}%`}</td>
+          <td>${escapeHtml(signal.status)}<div class="small">${escapeHtml(signal.reason)}</div></td>
+          <td>${signal.status === 'AWAITING_CONFIRMATION' && MyfxAuth.isAdmin() ? '<button class="secondary-button" data-action="approve" data-id="'+escapeHtml(signal.signal_id)+'">Approve demo</button> <button class="secondary-button" data-action="reject" data-id="'+escapeHtml(signal.signal_id)+'">Reject</button>' : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPositions(positions, currency = '', available = false) {
+      if (!positions || !positions.length) {
+        const message = available ? 'No open positions in MT5.' : 'Waiting for MT5 to send open positions.';
+        $('positionRows').innerHTML = `<tr><td colspan="6">${message}</td></tr>`;
+        return;
+      }
+      const formatPrice = (value) => Number(value).toLocaleString(undefined, { maximumFractionDigits: 8 });
+      $('positionRows').innerHTML = positions.map((position) => `
+        <tr>
+          <td>${escapeHtml(position.ticket)}</td>
+          <td>${escapeHtml(position.symbol)} / ${escapeHtml(position.action)}</td>
+          <td>${formatPrice(position.volume)}</td>
+          <td>${formatPrice(position.entry_price)} / ${formatPrice(position.current_price)}</td>
+          <td>${escapeHtml(position.stop_loss ?? '—')} / ${escapeHtml(position.take_profit ?? '—')}</td>
+          <td>${Number(position.floating_pnl).toFixed(2)} ${escapeHtml(currency)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function refresh() {
+      try {
+        const [dashboard, readiness] = await Promise.all([MyfxAuth.api('/api/v1/dashboard'), MyfxAuth.api('/api/v1/readiness')]);
+        $('equityValue').textContent = dashboard.account?.account_equity ?? '—';
+        $('accountCurrency').textContent = dashboard.account?.account_currency || 'Waiting for MT5';
+        const currency = dashboard.account?.account_currency || '';
+        const formatMoney = (value) => value == null ? '—' : `${Number(value).toFixed(2)} ${currency}`.trim();
+        $('dailyPnl').textContent = formatMoney(dashboard.account?.daily_realized_pnl);
+        $('floatingPnl').textContent = formatMoney(dashboard.account?.floating_pnl);
+        const closedCount = Number(dashboard.account?.closed_trade_count || 0);
+        const winningCount = Number(dashboard.account?.winning_trade_count || 0);
+        $('winRate').textContent = closedCount ? `${(winningCount / closedCount * 100).toFixed(1)}%` : '—';
+        $('closedCount').textContent = `Closed deals: ${dashboard.account?.closed_trade_count ?? '—'}`;
+        const factor = dashboard.account?.profit_factor == null ? '—' : Number(dashboard.account.profit_factor).toFixed(2);
+        const drawdown = dashboard.account?.max_drawdown_pct == null ? '—' : `${Number(dashboard.account.max_drawdown_pct).toFixed(2)}%`;
+        $('profitDrawdown').textContent = `${factor} / ${drawdown}`;
+        renderPositions(dashboard.positions || [], currency, dashboard.positions_available);
+        $('signalTotal').textContent = Object.values(dashboard.signal_counts || {}).reduce((sum, val) => sum + Number(val || 0), 0);
+        $('pendingCount').textContent = `Pending manual review: ${dashboard.signal_counts?.AWAITING_CONFIRMATION || 0}`;
+        const demoConnected = dashboard.broker_connected && dashboard.bridge?.account_trade_mode === 'DEMO';
+        $('bridgeTag').textContent = demoConnected ? 'Connected' : 'Disconnected';
+        const platform = dashboard.bridge_platform || 'MT5';
+        $('bridgeMessage').textContent = demoConnected ? `${platform} demo account` : `Open ${platform} and start the bridge`;
+        if (dashboard.broker_connected && !demoConnected) $('bridgeMessage').textContent = `Sign in to a ${platform} demo account`;
+        const orderModes = { MANUAL: 'Manual approval', AUTO_DEMO: 'Automatic', PAUSED: 'Paused', STOPPED: 'Stopped' };
+        $('modeTag').textContent = platform === 'MT4' ? 'Charts only' : dashboard.demo_execution_configured ? (orderModes[dashboard.mode] || 'Unavailable') : 'Off';
+        $('executionStatus').textContent = platform === 'MT4' ? 'Use MT5 for demo orders' : dashboard.demo_execution_configured ? 'Demo account only' : 'You can still view prices and signals';
+        $('brokerName').textContent = `Broker / server: ${dashboard.account?.account_company || '—'} / ${dashboard.account?.account_server || '—'}`;
+        $('accountType').textContent = `Account type: ${dashboard.account?.account_trade_mode || '—'}`;
+        $('terminalName').textContent = `Terminal: ${dashboard.bridge?.terminal_name || '—'}`;
+        $('lastHeartbeat').textContent = `Last MT5 update: ${dashboard.bridge?.seen_at ? new Date(dashboard.bridge.seen_at).toLocaleString() : '—'}`;
+        $('emergencyState').textContent = dashboard.emergency_stop ? 'Emergency stop: active' : 'Emergency stop: not active';
+        if (dashboard.daily_loss_lock) $('emergencyState').textContent += ' · daily loss lock until next UTC day';
+        const orderMessages = {
+          'DEMO_EXECUTION_ENABLED is false on the API server': 'Demo orders are switched off.',
+          'BRIDGE_API_TOKEN is not configured': 'The MT5 connection needs to be configured.',
+          'MT5 bridge agent is offline': 'Open MT5 and start the bridge.',
+          'Connected account is not verified as a demo account': 'Sign in to an MT5 demo account.',
+          'MT5 terminal or account does not currently allow automated trading': 'MT5 has trading permissions turned off.'
+        };
+        const orderBlockers = (readiness.blockers || []).filter((item) => item !== 'No live-account execution is supported by this project');
+        $('readinessList').innerHTML = readiness.ready_for_demo_approval
+          ? '<li>Ready to place demo orders.</li>'
+          : orderBlockers.map((item) => `<li>${escapeHtml(orderMessages[item] || item)}</li>`).join('');
+        renderSignals(dashboard.signals || []);
+        $('eventRows').innerHTML = (dashboard.events || []).map((event) =>
+          `<li><strong>${escapeHtml(event.title)}</strong> · ${escapeHtml(event.detail)} <span class="small">${escapeHtml(event.created_at ? new Date(event.created_at).toLocaleString() : '')}</span></li>`
+        ).join('') || '<li>No system events recorded yet.</li>';
+        $('dashboardStatus').textContent = `Dashboard refreshed at ${new Date().toLocaleTimeString()}`;
+        setConnected(true);
+      } catch (err) {
+        setConnected(false);
+        $('dashboardStatus').textContent = `Could not load dashboard: ${err.message}`;
+      }
+    }
+
+    $('refreshBtn').addEventListener('click', refresh);
+    async function setMode(mode) {
+      try {
+        await MyfxAuth.api('/api/v1/mode', { method: 'PATCH', body: JSON.stringify({ mode }) });
+        await refresh();
+      } catch (error) {
+        $('dashboardStatus').textContent = `Action blocked: ${error.message}`;
+      }
+    }
+    $('autoDemoBtn').addEventListener('click', () => {
+      if (prompt('Type ENABLE DEMO AUTO to confirm demo-only automation') === 'ENABLE DEMO AUTO') setMode('AUTO_DEMO');
+    });
+    $('manualBtn').addEventListener('click', () => setMode('MANUAL'));
+    $('pauseBtn').addEventListener('click', () => setMode('PAUSED'));
+    $('stopBtn').addEventListener('click', () => {
+      if (confirm('Emergency stop blocks new jobs. It does not close existing trades. Continue?')) setMode('STOPPED');
+    });
+    $('resetBtn').addEventListener('click', async () => {
+      const reason = prompt('Why are you resetting the emergency stop?');
+      if (!reason) return;
+      try {
+        await MyfxAuth.api('/api/v1/emergency-stop/reset', { method: 'POST', body: JSON.stringify({ reason }) });
+        await refresh();
+      } catch (error) {
+        $('dashboardStatus').textContent = `Reset blocked: ${error.message}`;
+      }
+    });
+    $('signalRows').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      try {
+        const signalId = encodeURIComponent(button.dataset.id);
+        if (button.dataset.action === 'approve') {
+          if (!confirm('Queue one attempt for the connected MT5 DEMO account? Broker checks can still reject it.')) return;
+          await MyfxAuth.api(`/api/v1/signals/${signalId}/approve`, { method: 'POST', body: JSON.stringify({ acknowledge_demo_only: true }) });
+        } else {
+          await MyfxAuth.api(`/api/v1/signals/${signalId}/reject`, { method: 'POST' });
+        }
+        await refresh();
+      } catch (error) {
+        $('dashboardStatus').textContent = `Signal action blocked: ${error.message}`;
+      }
+    });
+    window.addEventListener('myfx-auth-ready', () => {
+      refresh();
+      refreshTimer = setInterval(refresh, 10000);
+    }, { once: true });
+  </script>
+</body>
+</html>

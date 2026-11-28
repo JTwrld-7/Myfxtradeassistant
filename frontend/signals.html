@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyfxTradeassistant | Signals</title>
+  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <script src="navigation.js" defer></script>
+  <script src="auth.js?v=4-recovery"></script>
+  <style>
+    .signal-table {
+      margin-top: 22px;
+      background: linear-gradient(155deg, #122137, #0f1b2b);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: #8ea6c7; font-size: 0.7rem; text-transform: uppercase; }
+    td { color: var(--text); }
+    .alert-setup { scroll-margin-top: 18px; }
+    .alert-setup p { margin: 8px 0 12px; color: #b7c7dc; line-height: 1.5; }
+    .alert-setup label { display: grid; gap: 6px; color: #b7c7dc; font-size: .875rem; }
+    .alert-setup :is(input, select, textarea) {
+      width: 100%;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #081827;
+      color: var(--text);
+      font: inherit;
+    }
+    .alert-setup textarea {
+      margin: 8px 0;
+      resize: vertical;
+      font-family: Consolas, monospace;
+      font-size: .875rem;
+    }
+    .alert-url { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 6px 0 12px; }
+    .alert-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; margin: 16px 0; }
+    .alert-fields [hidden] { display: none; }
+    .alert-setup .alert-help { color: var(--muted); font-size: .875rem; }
+    .alert-setup .alert-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .alert-setup .alert-links a { color: var(--blue); }
+    @media (max-width: 520px) { .alert-url { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html">
+          <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+          <span>MyfxTradeassistant</span>
+        </a>
+        <button class="secondary-button nav-toggle" type="button" aria-controls="main-menu" aria-expanded="false">Menu</button>
+        <nav class="site-menu" id="main-menu" aria-label="Main navigation">
+          <div class="nav-group">
+            <a class="nav-link" href="dashboard.html">Dashboard</a>
+            <a class="nav-link" href="market.html">Markets</a>
+            <a class="nav-link" href="signals.html" aria-current="page">Signals</a>
+            <a class="nav-link" href="testing.html">Testing</a>
+          </div>
+          <div class="nav-group nav-group--utility">
+            <a class="nav-link" href="notifications.html">Notifications</a>
+            <a class="nav-link" href="settings.html">Settings</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">Signal processing</div>
+          <h2>Signals</h2>
+        </div>
+      </div>
+
+      <section class="info-card alert-setup" id="tradingview-setup" aria-labelledby="tradingview-heading">
+        <h3 id="tradingview-heading">Connect TradingView alerts</h3>
+        <p id="webhookReachability"></p>
+        <label for="tradingviewWebhook">Webhook URL</label>
+        <div class="alert-url">
+          <input id="tradingviewWebhook" type="text" value="https://YOUR-APP-HOST/api/v1/webhooks/tradingview" readonly spellcheck="false" />
+          <button class="secondary-button" id="copyTradingviewWebhook" type="button">Copy URL</button>
+        </div>
+        <div class="alert-fields">
+          <label>Alert type
+            <select id="tradingviewAlertType">
+              <option value="indicator">Indicator entry</option>
+              <option value="strategy">Strategy entry fill</option>
+            </select>
+          </label>
+          <label>MT5 symbol
+            <select id="tradingviewSymbol"><option>EURUSD</option></select>
+          </label>
+          <label id="tradingviewDirectionField">Direction
+            <select id="tradingviewDirection"><option value="BUY">Buy</option><option value="SELL">Sell</option></select>
+          </label>
+          <label>Unique alert name
+            <input id="tradingviewAlertName" type="text" value="my-entry" minlength="3" maxlength="40" pattern="[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*" spellcheck="false" />
+          </label>
+        </div>
+        <p class="alert-help" id="tradingviewAlertHelp"></p>
+        <label for="tradingviewAlertMessage">TradingView message</label>
+        <textarea id="tradingviewAlertMessage" readonly rows="12" spellcheck="false" aria-describedby="tradingviewAlertHelp tradingviewStopsHelp"></textarea>
+        <p class="alert-help" id="tradingviewStopsHelp"></p>
+        <p class="alert-help">Replace <code>YOUR_WEBHOOK_SECRET</code> in TradingView with the webhook secret configured on your server. Use a different alert name for each alert so their signal IDs stay distinct.</p>
+        <div class="alert-links">
+          <button class="secondary-button" id="copyTradingviewAlert" type="button">Copy message</button>
+          <a href="dashboard.html">Check demo order readiness</a>
+        </div>
+        <p class="alert-help" id="tradingviewSetupStatus" role="status"></p>
+      </section>
+
+      <div class="signal-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Symbol</th>
+              <th>Action</th>
+              <th>Entry</th>
+              <th>Stop / Target</th>
+              <th>R:R</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>Operator action</th>
+            </tr>
+          </thead>
+          <tbody id="signalTableBody">
+            <tr><td colspan="9">Connect to the API to load signals.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="site-footer">
+        <span>MT5 demo only · Live trading is not supported</span>
+        <span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const webhookUrl = document.getElementById('tradingviewWebhook');
+    const alertType = document.getElementById('tradingviewAlertType');
+    const alertSymbol = document.getElementById('tradingviewSymbol');
+    const alertDirection = document.getElementById('tradingviewDirection');
+    const alertName = document.getElementById('tradingviewAlertName');
+    const alertMessage = document.getElementById('tradingviewAlertMessage');
+    const copyAlert = document.getElementById('copyTradingviewAlert');
+    const copyWebhook = document.getElementById('copyTradingviewWebhook');
+    const setupStatus = document.getElementById('tradingviewSetupStatus');
+    let stopTargetMode = 'SIGNAL';
+    let configuredSymbols;
+
+    const isLoopback = /^(localhost|127\.[\d.]+|\[::1\])$/i.test(window.location.hostname);
+    if (window.location.protocol === 'https:' && !isLoopback) {
+      webhookUrl.value = `${window.location.origin}/api/v1/webhooks/tradingview`;
+      document.getElementById('webhookReachability').textContent = 'Paste this public HTTPS address into the alert’s Webhook URL field.';
+    } else {
+      document.getElementById('webhookReachability').textContent = 'TradingView needs a public HTTPS address. Deploy the app, then open this page at the deployed address to get your webhook URL.';
+      copyWebhook.disabled = true;
+    }
+
+    function renderAlertMessage() {
+      const strategy = alertType.value === 'strategy';
+      const name = alertName.value.trim();
+      const usableName = /^[a-z0-9_]+(?:-[a-z0-9_]+)*$/i.test(name) && name.length >= 3 && name.length <= 40;
+      document.getElementById('tradingviewDirectionField').hidden = strategy;
+      document.getElementById('tradingviewAlertHelp').textContent = strategy
+        ? 'Choose Order fills only in TradingView. Set disable_alert = true on your Pine exit and close orders so only entry fills send alerts.'
+        : 'Choose your indicator’s buy or sell entry condition. Create a separate TradingView alert for each direction.';
+      document.getElementById('tradingviewStopsHelp').textContent = stopTargetMode === 'SIGNAL'
+        ? 'Change plot_0 and plot_1 to match the numeric stop-loss and take-profit plots in your script.'
+        : 'The app calculates stop-loss and take-profit using the current risk settings.';
+      copyAlert.disabled = !usableName || !alertSymbol.value;
+      const payload = {
+        secret: 'YOUR_WEBHOOK_SECRET',
+        signal_id: `myfx-${usableName ? name : 'unique-entry-name'}-{{timenow}}`,
+        symbol: alertSymbol.value,
+        action: strategy ? '{{strategy.order.action}}' : alertDirection.value,
+        timeframe: '{{interval}}',
+        timestamp: '{{timenow}}',
+        entry: strategy ? '{{strategy.order.price}}' : '{{close}}',
+        strategy: usableName ? name : 'unique-entry-name'
+      };
+      if (strategy) payload.strategy_position = '{{strategy.market_position}}';
+      if (stopTargetMode === 'SIGNAL') {
+        payload.stop_loss = '{{plot_0}}';
+        payload.take_profit = '{{plot_1}}';
+      }
+      alertMessage.value = JSON.stringify(payload, null, 2);
+    }
+
+    async function copyField(field, description) {
+      try {
+        await navigator.clipboard.writeText(field.value);
+        setupStatus.textContent = `${description} copied.`;
+      } catch {
+        field.focus();
+        field.select();
+        setupStatus.textContent = `${description} selected. Press Ctrl+C to copy it.`;
+      }
+    }
+
+    for (const control of [alertType, alertSymbol, alertDirection, alertName]) {
+      control.addEventListener('input', renderAlertMessage);
+    }
+    copyWebhook.addEventListener('click', () => copyField(webhookUrl, 'Webhook URL'));
+    copyAlert.addEventListener('click', () => copyField(alertMessage, 'Alert message'));
+    renderAlertMessage();
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+
+    async function loadSignals() {
+      try {
+        const data = await MyfxAuth.api('/api/v1/dashboard');
+        if (data.risk_settings) {
+          const symbols = data.risk_settings.allowed_symbols || [];
+          const symbolList = symbols.join(',');
+          const riskMode = data.risk_settings.stop_target_mode || 'SIGNAL';
+          if (symbolList !== configuredSymbols || riskMode !== stopTargetMode) {
+            const currentSymbol = alertSymbol.value;
+            alertSymbol.replaceChildren(...symbols.map((symbol) => new Option(symbol)));
+            if (symbols.includes(currentSymbol)) alertSymbol.value = currentSymbol;
+            stopTargetMode = riskMode;
+            configuredSymbols = symbolList;
+            renderAlertMessage();
+          }
+        }
+        const rows = data.signals || [];
+        document.getElementById('signalTableBody').innerHTML = rows.length ? rows.map((row) => `
+          <tr>
+            <td>${escapeHtml(row.received_at ? new Date(row.received_at).toLocaleString() : '—')}</td>
+            <td>${escapeHtml(row.symbol)}</td>
+            <td>${escapeHtml(row.action)}</td>
+            <td>${escapeHtml(row.entry ?? '—')}</td>
+            <td>${escapeHtml(row.stop_loss ?? '—')} / ${escapeHtml(row.take_profit ?? '—')}</td>
+            <td>${row.risk_reward == null ? '—' : `${Number(row.risk_reward).toFixed(2)}:1`}</td>
+            <td>${row.confidence == null ? '—' : `${Number(row.confidence).toFixed(0)}%`}</td>
+            <td>${escapeHtml(row.status)}<div class="small">${escapeHtml(row.reason)}</div></td>
+            <td>${row.status === 'AWAITING_CONFIRMATION' && MyfxAuth.isAdmin() ? `<button class="secondary-button" data-action="approve" data-id="${escapeHtml(row.signal_id)}">Approve demo</button> <button class="secondary-button" data-action="reject" data-id="${escapeHtml(row.signal_id)}">Reject</button>` : '—'}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="9">No signals yet.</td></tr>';
+      } catch (err) {
+        document.getElementById('signalTableBody').innerHTML = `<tr><td colspan="9">Unable to load signals: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    document.getElementById('signalTableBody').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      try {
+        const signalId = encodeURIComponent(button.dataset.id);
+        if (button.dataset.action === 'approve') {
+          if (!confirm('Queue one attempt for the connected MT5 DEMO account?')) return;
+          await MyfxAuth.api(`/api/v1/signals/${signalId}/approve`, { method: 'POST', body: JSON.stringify({ acknowledge_demo_only: true }) });
+        } else {
+          await MyfxAuth.api(`/api/v1/signals/${signalId}/reject`, { method: 'POST' });
+        }
+        await loadSignals();
+      } catch (error) {
+        alert(`Action blocked: ${error.message}`);
+      }
+    });
+
+    window.addEventListener('myfx-auth-ready', () => {
+      loadSignals();
+      setInterval(loadSignals, 15000);
+    }, { once: true });
+  </script>
+</body>
+</html>

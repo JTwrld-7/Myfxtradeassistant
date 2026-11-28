@@ -1,0 +1,12 @@
+.git
+**/.env*
+**/.venv
+**/.venv-bridge
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+**/*.db
+**/*.db-*
+**/*.sqlite3
+**/*.sqlite3-*
+**/*.log

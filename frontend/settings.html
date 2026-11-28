@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyfxTradeassistant | Settings</title>
+  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <script src="navigation.js" defer></script>
+  <script src="auth.js?v=4-recovery"></script>
+  <style>
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .settings-card {
+      background: linear-gradient(155deg, #122137, #0f1b2b);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .field-row { display: grid; gap: 10px; margin-bottom: 12px; }
+    label { display: block; color: #9bb2cf; font-size: 0.75rem; margin-bottom: 6px; }
+    input, select { width: 100%; background: #081827; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .button-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .connection-card { grid-column: 1 / -1; }
+    .connection-card h3, .connection-card h4 { margin: 0 0 8px; }
+    .connection-card .connection-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .connection-card .connection-top p { margin: 0; color: var(--muted); }
+    .connection-card .connection-top p[data-connected="true"] { color: var(--green); }
+    .connection-card details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .connection-card summary { cursor: pointer; color: var(--blue); }
+    .connection-card form, .connection-card .setup-step { max-width: 640px; }
+    .connection-card input, .connection-card select { margin-bottom: 8px; }
+    .connection-card .setup-step { margin-top: 14px; padding: 14px; background: #0b1727; border-radius: 10px; }
+    .connection-card .setup-step ul { padding-left: 20px; }
+    .connection-card .setup-step li + li { margin-top: 6px; }
+    @media (max-width: 760px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html">
+          <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+          <span>MyfxTradeassistant</span>
+        </a>
+        <button class="secondary-button nav-toggle" type="button" aria-controls="main-menu" aria-expanded="false">Menu</button>
+        <nav class="site-menu" id="main-menu" aria-label="Main navigation">
+          <div class="nav-group">
+            <a class="nav-link" href="dashboard.html">Dashboard</a>
+            <a class="nav-link" href="market.html">Markets</a>
+            <a class="nav-link" href="signals.html">Signals</a>
+            <a class="nav-link" href="testing.html">Testing</a>
+          </div>
+          <div class="nav-group nav-group--utility">
+            <a class="nav-link" href="notifications.html">Notifications</a>
+            <a class="nav-link" href="settings.html" aria-current="page">Settings</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">Setup</div>
+          <h2>Settings</h2>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <section class="settings-card connection-card" data-admin-only aria-labelledby="connectionHeading">
+          <div class="connection-top">
+            <div>
+              <h3 id="connectionHeading">MetaTrader connection</h3>
+              <p id="terminalStatus" role="status">Checking your connection…</p>
+            </div>
+            <div class="button-row">
+              <button class="primary-button" type="button" id="startLocalMt5" hidden>Start connection</button>
+              <a class="primary-button" href="market.html" id="openConnectedCharts" hidden>Open charts</a>
+            </div>
+          </div>
+          <details id="connectionSetup">
+          <summary>Connect or switch a terminal</summary>
+          <form id="connectionForm">
+            <label for="bridgePlatform" style="margin-top:12px;">Which app is on your trading PC?</label>
+            <select id="bridgePlatform"><option value="MT5">MetaTrader 5</option><option value="MT4">MetaTrader 4</option></select>
+          </form>
+          <p id="chosenTerminalStatus" class="small"></p>
+          <div class="setup-step" id="mt4Setup" hidden>
+            <h4>Connect MT4 for charts</h4>
+            <p>Open MT4 and sign in to your demo account. Then download the Myfx connector.</p>
+            <a class="primary-button" href="MyfxMT4Bridge.mq4" download>Download MT4 connector</a>
+            <details>
+            <summary>Install the connector and enter its settings</summary>
+            <ul>
+              <li>In MT4, choose <strong>File → Open Data Folder</strong>. Put the download in <strong>MQL4 → Experts</strong> and compile it in MetaEditor.</li>
+              <li id="mt4LocalStep">On the dashboard PC, start <strong>OPEN-MT4-CONNECTION.bat</strong> if the local listener is offline.</li>
+              <li>In MT4, open <strong>Tools → Options → Expert Advisors</strong>. Add the address below under <strong>Allow WebRequest for listed URL</strong>.</li>
+              <li>Add the Myfx connector to any open chart. Paste the address and the connection code below into its <strong>Inputs</strong>. Use your broker’s server offset for <strong>BrokerUtcOffsetMinutes</strong>. For example, UTC+2 is 120 minutes.</li>
+            </ul>
+            <label for="mt4ServerUrl">Server address</label>
+            <input id="mt4ServerUrl" readonly />
+            <div class="button-row">
+              <button class="secondary-button" type="button" id="mt4KeyButton">Create connection code</button>
+            </div>
+            <div id="mt4KeyRow" hidden>
+              <label for="mt4Key">Code for the MT4 ConnectionKey field</label>
+              <input id="mt4Key" readonly autocomplete="off" spellcheck="false" />
+            </div>
+            </details>
+          </div>
+          <div class="setup-step" id="mt5Setup" hidden>
+            <h4>Connect MT5 for charts and demo orders</h4>
+            <p id="mt5NextStep">Open MT5 and sign in to your demo account.</p>
+            <details>
+            <summary>Set up the connector on a new Windows PC</summary>
+            <p>Run <strong>backend/setup_bridge_windows.ps1</strong>. Get the MT5 connection code from the dashboard administrator and use it to download the settings.</p>
+            <form id="mt5ConfigForm">
+              <label for="mt5ServerUrl">Dashboard server address</label>
+              <input id="mt5ServerUrl" type="url" required />
+              <label for="mt5Token">MT5 connection code</label>
+              <input id="mt5Token" type="password" required autocomplete="off" />
+              <button class="secondary-button" type="submit">Download MT5 settings</button>
+            </form>
+            <p>Save the download as <strong>backend/.env.bridge</strong>, then run <strong>backend/run_bridge_windows.ps1</strong>.</p>
+            </details>
+          </div>
+          <div class="button-row">
+            <button class="secondary-button" type="button" id="refreshTerminalStatus">Check connection</button>
+            <button class="primary-button" type="submit" form="connectionForm" id="useTerminal" hidden>Use this terminal</button>
+          </div>
+          <p id="connectionMessage" role="status"></p>
+          </details>
+        </section>
+        <div class="settings-card" data-admin-only>
+          <h4>User accounts</h4>
+          <p>Only administrators can add or disable accounts. Standard users can view the dashboard but cannot approve trades or change controls.</p>
+          <form id="createUserForm">
+            <div class="field-row">
+              <div><label for="newUsername">Username</label><input id="newUsername" required minlength="3" maxlength="64" pattern="[A-Za-z0-9_. \x2d]+" title="Use letters, numbers, spaces, dots, underscores or hyphens." autocomplete="off" /></div>
+              <div><label for="newPassword">Initial password (12+ characters)</label><input id="newPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password" /></div>
+              <div><label for="newRole">Account permission</label><select id="newRole"><option value="user">Standard user · view only</option><option value="admin">Administrator · full trading controls</option></select></div>
+            </div>
+            <button class="primary-button" type="submit">Create account</button>
+          </form>
+          <div class="table-wrap" style="margin-top:16px;">
+            <table>
+              <thead><tr><th>Username</th><th>Permission</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="userRows"><tr><td colspan="4">Loading accounts…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h4>Change my password</h4>
+          <form id="changePasswordForm">
+            <div class="field-row">
+              <div><label for="currentPassword">Current password</label><input id="currentPassword" type="password" required minlength="12" maxlength="128" autocomplete="current-password" /></div>
+              <div><label for="replacementPassword">New password (12+ characters)</label><input id="replacementPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password" /></div>
+            </div>
+            <button class="secondary-button" type="submit">Update password</button>
+          </form>
+        </div>
+
+        <div class="settings-card">
+          <h4>Risk controls</h4>
+          <div class="field-row">
+            <div>
+              <label>Stop-loss / take-profit source</label>
+              <select id="stopTargetMode">
+                <option value="SIGNAL">Use TradingView signal levels</option>
+                <option value="PERCENT">Calculate by percentage</option>
+                <option value="ATR">Calculate from ATR volatility</option>
+              </select>
+            </div>
+            <div><label>Stop-loss percentage</label><input id="stopLossPct" type="number" min="0.01" max="20" step="0.01" /></div>
+            <div><label>Take-profit percentage</label><input id="takeProfitPct" type="number" min="0.01" max="50" step="0.01" /></div>
+            <div>
+              <label>ATR timeframe</label>
+              <select id="atrTimeframe">
+                <option value="M1">M1</option><option value="M5">M5</option><option value="M15">M15</option><option value="H1">H1</option>
+              </select>
+            </div>
+            <div><label>ATR period</label><input id="atrPeriod" type="number" min="2" max="100" step="1" /></div>
+            <div><label>ATR stop multiplier</label><input id="atrStopMultiplier" type="number" min="0.01" max="20" step="0.1" /></div>
+            <div><label>ATR target multiplier</label><input id="atrTargetMultiplier" type="number" min="0.01" max="50" step="0.1" /></div>
+            <div><label>Risk per trade (%)</label><input id="riskPerTrade" type="number" min="0.01" max="2" step="0.01" /></div>
+            <div><label>Maximum daily loss (%)</label><input id="maxDailyLoss" type="number" min="0.1" max="10" step="0.1" /></div>
+            <div><label>Maximum trades per day</label><input id="maxTrades" type="number" min="1" max="500" step="1" /></div>
+            <div><label>Maximum open positions</label><input id="maxPositions" type="number" min="1" max="100" step="1" /></div>
+            <div><label>Maximum signal age (seconds)</label><input id="maxSignalAge" type="number" min="10" max="3600" step="1" /></div>
+            <div><label>Minimum reward/risk</label><input id="minRR" type="number" min="0.1" max="20" step="0.1" /></div>
+            <div><label>Maximum spread (points)</label><input id="maxSpread" type="number" min="1" step="1" /></div>
+            <div><label>Maximum entry deviation (points)</label><input id="maxDeviation" type="number" min="1" step="1" /></div>
+            <div><label>Maximum slippage (points)</label><input id="maxSlippage" type="number" min="1" step="1" /></div>
+            <div><label>Maximum volume (lots)</label><input id="maxVolume" type="number" min="0.01" step="0.01" /></div>
+            <div><label>Maximum volume per symbol (lots)</label><input id="maxSymbolVolume" type="number" min="0.01" step="0.01" /></div>
+            <div><label>Maximum portfolio volume (lots)</label><input id="maxPortfolioVolume" type="number" min="0.01" step="0.01" /></div>
+            <div><label>Minimum recent M1 tick volume (0 disables)</label><input id="minTickVolume" type="number" min="0" step="1" /></div>
+            <div><label>Allowed UTC sessions (comma-separated HH:MM-HH:MM)</label><input id="tradingSessions" placeholder="Leave empty to allow all broker-open hours" /></div>
+            <div><label>Minimum free margin (%)</label><input id="minMargin" type="number" min="0" max="95" step="1" /></div>
+            <div><label>Allowed MT5 symbols (exact names, comma-separated)</label><input id="allowedSymbols" type="text" /></div>
+            <label><input id="allowPyramiding" type="checkbox" style="width:auto;" /> Allow multiple same-direction positions on a symbol</label>
+            <label><input id="higherTimeframeFilter" type="checkbox" style="width:auto;" /> Require H1 candle direction to agree with signal</label>
+          </div>
+          <div class="button-row" data-admin-only>
+            <button class="secondary-button" id="saveRiskBtn" type="button">Save risk settings</button>
+          </div>
+        </div>
+      </div>
+      <p id="settingsStatus" role="status" style="color:var(--muted);"></p>
+      <div class="info-card" style="margin-top:18px;">
+        <h4>Connect an MT5 demo bridge</h4>
+        <p>On your Windows MT5 computer, install the bridge requirements, configure <code>backend/.env.bridge</code> with the same bridge token as the API, select your broker's exact symbols above, then run <code>python bridge_agent.py</code>. Use a demo account only; never paste broker passwords into this website.</p>
+        <p>See <a href="../README.md" style="color:var(--blue);">the setup guide</a> for the full PowerShell commands.</p>
+      </div>
+      <footer class="site-footer">
+        <span>MT5 demo only · Live trading is not supported</span>
+        <span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const saveRiskBtn = document.getElementById('saveRiskBtn');
+    const status = document.getElementById('settingsStatus');
+    const riskFields = {
+      stop_loss_pct: 'stopLossPct',
+      take_profit_pct: 'takeProfitPct',
+      risk_per_trade_pct: 'riskPerTrade',
+      max_daily_loss_pct: 'maxDailyLoss',
+      max_trades_per_day: 'maxTrades',
+      max_open_positions: 'maxPositions',
+      max_signal_age_seconds: 'maxSignalAge',
+      min_reward_risk: 'minRR',
+      max_spread_points: 'maxSpread',
+      max_entry_deviation_points: 'maxDeviation',
+      max_slippage_points: 'maxSlippage',
+      max_volume_lots: 'maxVolume',
+      max_symbol_volume_lots: 'maxSymbolVolume',
+      max_portfolio_volume_lots: 'maxPortfolioVolume',
+      min_recent_tick_volume: 'minTickVolume',
+      min_free_margin_pct: 'minMargin'
+    };
+
+    async function request(path, options = {}) {
+      return MyfxAuth.api(path, options);
+    }
+
+    async function loadRisk() {
+      const risk = await request('/api/v1/risk');
+      Object.entries(riskFields).forEach(([key, id]) => {
+        document.getElementById(id).value = risk[key];
+      });
+      document.getElementById('stopTargetMode').value = risk.stop_target_mode;
+      document.getElementById('atrTimeframe').value = risk.atr_timeframe;
+      document.getElementById('atrPeriod').value = risk.atr_period;
+      document.getElementById('atrStopMultiplier').value = risk.atr_stop_multiplier;
+      document.getElementById('atrTargetMultiplier').value = risk.atr_target_multiplier;
+      document.getElementById('allowedSymbols').value = risk.allowed_symbols.join(', ');
+      document.getElementById('allowPyramiding').checked = risk.allow_pyramiding;
+      document.getElementById('higherTimeframeFilter').checked = risk.higher_timeframe_filter_enabled;
+      document.getElementById('tradingSessions').value = risk.allowed_trading_sessions_utc.join(', ');
+    }
+
+    saveRiskBtn.addEventListener('click', async () => {
+      try {
+        const payload = Object.fromEntries(Object.entries(riskFields).map(([key, id]) => [key, Number(document.getElementById(id).value)]));
+        payload.stop_target_mode = document.getElementById('stopTargetMode').value;
+        payload.atr_timeframe = document.getElementById('atrTimeframe').value;
+        payload.atr_period = Number(document.getElementById('atrPeriod').value);
+        payload.atr_stop_multiplier = Number(document.getElementById('atrStopMultiplier').value);
+        payload.atr_target_multiplier = Number(document.getElementById('atrTargetMultiplier').value);
+        payload.allowed_symbols = document.getElementById('allowedSymbols').value.split(',').map((symbol) => symbol.trim().toUpperCase()).filter(Boolean);
+        payload.allowed_trading_sessions_utc = document.getElementById('tradingSessions').value.split(',').map((session) => session.trim()).filter(Boolean);
+        payload.allow_pyramiding = document.getElementById('allowPyramiding').checked;
+        payload.higher_timeframe_filter_enabled = document.getElementById('higherTimeframeFilter').checked;
+        const saved = await request('/api/v1/risk', { method: 'PUT', body: JSON.stringify(payload) });
+        Object.entries(riskFields).forEach(([key, id]) => {
+          document.getElementById(id).value = saved[key];
+        });
+        status.textContent = 'Risk controls saved on the API. Review changes before approving any demo signal.';
+        status.style.color = 'var(--green)';
+      } catch (error) {
+        status.textContent = `Could not save risk settings: ${error.message}`;
+        status.style.color = 'var(--red)';
+      }
+    });
+
+    async function loadUsers() {
+      if (!MyfxAuth.isAdmin()) return;
+      const users = await request('/api/v1/auth/users');
+      document.getElementById('userRows').innerHTML = users.map((user) => `
+        <tr>
+          <td>${user.username}</td>
+          <td>${user.role}</td>
+          <td>${user.active ? 'Active' : 'Disabled'}</td>
+          <td>${user.active && user.id !== MyfxAuth.user.id ? `<button class="secondary-button" data-disable-user="${user.id}">Disable</button>` : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('createUserForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await request('/api/v1/auth/users', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('newUsername').value.trim(),
+            password: document.getElementById('newPassword').value,
+            role: document.getElementById('newRole').value
+          })
+        });
+        event.target.reset();
+        status.textContent = 'Account created. Share the username and initial password privately; the user can change it after signing in.';
+        status.style.color = 'var(--green)';
+        await loadUsers();
+      } catch (error) {
+        status.textContent = `Could not create account: ${error.message}`;
+        status.style.color = 'var(--red)';
+      }
+    });
+
+    document.getElementById('changePasswordForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await request('/api/v1/auth/password', {
+          method: 'PUT',
+          body: JSON.stringify({
+            current_password: document.getElementById('currentPassword').value,
+            new_password: document.getElementById('replacementPassword').value
+          })
+        });
+        event.target.reset();
+        status.textContent = 'Password updated. Other active sessions have been signed out.';
+        status.style.color = 'var(--green)';
+      } catch (error) {
+        status.textContent = `Could not change password: ${error.message}`;
+        status.style.color = 'var(--red)';
+      }
+    });
+
+    document.getElementById('userRows').addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-disable-user]');
+      if (!button || !confirm('Disable this account and revoke its sessions?')) return;
+      try {
+        await request(`/api/v1/auth/users/${button.dataset.disableUser}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ active: false })
+        });
+        await loadUsers();
+      } catch (error) {
+        status.textContent = `Could not disable account: ${error.message}`;
+        status.style.color = 'var(--red)';
+      }
+    });
+
+    const platformChoice = document.getElementById('bridgePlatform');
+    const connectionMessage = document.getElementById('connectionMessage');
+    const mt4KeyButton = document.getElementById('mt4KeyButton');
+    const startMt5Button = document.getElementById('startLocalMt5');
+    let hasMt4Key = false;
+    let connectionState;
+    document.getElementById('mt4ServerUrl').value = location.protocol === 'https:' ? location.origin : 'http://127.0.0.1';
+    document.getElementById('mt4LocalStep').hidden = location.protocol === 'https:';
+    document.getElementById('mt5ServerUrl').value = location.origin;
+
+    function showConnectionSetup() {
+      const platform = platformChoice.value;
+      const online = Boolean(connectionState?.terminals[platform]?.online);
+      const selected = connectionState?.platform === platform;
+      startMt5Button.hidden = platform !== 'MT5' || online || !connectionState?.can_start_local_mt5;
+      document.getElementById('mt4Setup').hidden = platform !== 'MT4' || online;
+      document.getElementById('mt5Setup').hidden = platform !== 'MT5' || online;
+      document.getElementById('useTerminal').hidden = !online || selected;
+      document.getElementById('chosenTerminalStatus').textContent = online
+        ? (selected ? `${platform} is already in use.` : `${platform} is ready. Choose Use this terminal to switch.`)
+        : `${platform} is offline. Follow the setup below, then check the connection.`;
+      document.getElementById('mt5NextStep').textContent = connectionState?.can_start_local_mt5
+        ? 'Click Start connection. If MT5 asks you to sign in, choose your demo account.'
+        : 'Open MT5 and sign in to your demo account on the Windows PC, then start its Myfx connector.';
+    }
+
+    async function refreshTerminalStatus(resetChoice = false) {
+      try {
+        const data = await request('/api/v1/connections');
+        connectionState = data;
+        if (resetChoice) platformChoice.value = data.platform;
+        hasMt4Key = data.mt4_key_created;
+        mt4KeyButton.textContent = hasMt4Key ? 'Replace connection code' : 'Create connection code';
+        const online = data.terminals[data.platform].online;
+        const terminalStatus = document.getElementById('terminalStatus');
+        terminalStatus.textContent = online ? `${data.platform} connected` : `${data.platform} offline`;
+        terminalStatus.dataset.connected = online;
+        document.getElementById('openConnectedCharts').hidden = !online;
+        if (resetChoice && !online) document.getElementById('connectionSetup').open = true;
+        showConnectionSetup();
+      } catch (error) {
+        connectionMessage.textContent = error.message;
+      }
+    }
+
+    platformChoice.addEventListener('change', () => {
+      connectionMessage.textContent = '';
+      showConnectionSetup();
+    });
+    document.getElementById('refreshTerminalStatus').addEventListener('click', () => refreshTerminalStatus());
+    startMt5Button.addEventListener('click', async () => {
+      startMt5Button.disabled = true;
+      startMt5Button.textContent = 'Connecting…';
+      try {
+        await request('/api/v1/connections/mt5/start', { method: 'POST' });
+        connectionMessage.textContent = 'Connecting to MT5…';
+        for (let attempt = 0; attempt < 15; attempt++) {
+          await refreshTerminalStatus();
+          if (connectionState?.terminals.MT5.online) {
+            connectionMessage.textContent = 'MT5 is connected. Open charts to see broker prices.';
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+        connectionMessage.textContent = 'Waiting for MT5. Open it, sign in to your demo account, then click Check connection.';
+      } catch (error) {
+        connectionMessage.textContent = error.message;
+      } finally {
+        startMt5Button.disabled = false;
+        startMt5Button.textContent = 'Start connection';
+      }
+    });
+    document.getElementById('connectionForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!connectionState?.terminals[platformChoice.value]?.online) return;
+      try {
+        await request('/api/v1/connections', { method: 'PUT', body: JSON.stringify({ platform: platformChoice.value }) });
+        connectionMessage.textContent = `${platformChoice.value} selected.`;
+        await refreshTerminalStatus(true);
+        if (connectionState?.terminals[platformChoice.value]?.online) document.getElementById('connectionSetup').open = false;
+      } catch (error) {
+        connectionMessage.textContent = error.message;
+      }
+    });
+    mt4KeyButton.addEventListener('click', async () => {
+      if (hasMt4Key && !confirm('Replace the MT4 connection code? Paste the new code into MT4 to reconnect.')) return;
+      try {
+        const data = await request('/api/v1/connections/mt4/key', { method: 'POST' });
+        document.getElementById('mt4Key').value = data.key;
+        document.getElementById('mt4KeyRow').hidden = false;
+        connectionMessage.textContent = 'Copy the code into the MT4 connector’s ConnectionKey field.';
+        await refreshTerminalStatus();
+      } catch (error) {
+        connectionMessage.textContent = error.message;
+      }
+    });
+    document.getElementById('mt5ConfigForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const url = new URL(document.getElementById('mt5ServerUrl').value);
+      const token = document.getElementById('mt5Token').value.trim();
+      if (!/^[A-Za-z0-9._~-]+$/.test(token) || url.username || url.password ||
+          (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)))) {
+        connectionMessage.textContent = 'Enter a valid bridge token and use HTTPS for a hosted dashboard.';
+        return;
+      }
+      const blob = new Blob([`MYFX_API_URL=${url.origin}\nBRIDGE_API_TOKEN=${token}\n`], { type: 'text/plain' });
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = '.env.bridge';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+      document.getElementById('mt5Token').value = '';
+      connectionMessage.textContent = 'Save the file in the backend folder on the MT5 PC.';
+    });
+
+    window.addEventListener('myfx-auth-ready', () => {
+      if (MyfxAuth.isAdmin()) refreshTerminalStatus(true);
+      loadRisk().catch((error) => {
+        status.textContent = `Could not load risk settings: ${error.message}`;
+        status.style.color = 'var(--red)';
+      });
+      loadUsers().catch((error) => {
+        status.textContent = `Could not load accounts: ${error.message}`;
+        status.style.color = 'var(--red)';
+      });
+    }, { once: true });
+  </script>
+</body>
+</html>

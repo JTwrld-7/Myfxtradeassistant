@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>if(location.origin === "http://127.0.0.1:18765") location.replace("/dashboard.html");</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyfxTradeassistant | Sign in</title>
+  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <script src="auth.js?v=4-recovery"></script>
+</head>
+<body>
+  <main class="auth-page">
+    <a class="brand-box auth-brand" href="index.html">
+      <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+      <span><strong>MyfxTradeassistant</strong><small>Private trading control</small></span>
+    </a>
+    <section class="auth-card">
+      <div class="eyebrow">Secure access</div>
+      <h1 id="authHeading">Sign in</h1>
+      <p id="authIntro">Sign in to your account to access the private trading dashboard.</p>
+      <label for="apiUrl">Backend API URL</label>
+      <input id="apiUrl" type="url" autocomplete="url" value="" />
+
+      <form id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="64" />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128" />
+        <button class="primary-button auth-submit" type="submit">Sign in</button>
+      </form>
+
+      <form id="bootstrapForm" hidden>
+        <div class="setup-notice">
+          <strong>First-time setup</strong>
+          <p>No administrator exists yet. Use the private setup token configured in the API server's <code>.env</code> file. This creates the owner account and disables public registration.</p>
+        </div>
+        <label for="setupToken">Administrator setup token</label>
+        <input id="setupToken" name="setupToken" type="password" autocomplete="off" required minlength="24" />
+        <label for="adminUsername">Administrator username</label>
+        <input id="adminUsername" name="adminUsername" autocomplete="username" required minlength="3" maxlength="64" pattern="[A-Za-z0-9_. -]+" />
+        <label for="adminPassword">Administrator password (12+ characters)</label>
+        <input id="adminPassword" name="adminPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128" />
+        <button class="primary-button auth-submit" type="submit">Create administrator</button>
+      </form>
+      <p id="authStatus" role="status" aria-live="polite"></p>
+      <p class="small">For your co-founder: sign in as the administrator, then create their username and initial password under Settings → User accounts.</p>
+    </section>
+    <footer class="site-footer"><span>MT5 demo only · Live trading is not supported</span><a href="index.html">Home</a></footer>
+  </main>
+
+  <script>
+    const apiUrl = document.getElementById('apiUrl');
+    const loginForm = document.getElementById('loginForm');
+    const bootstrapForm = document.getElementById('bootstrapForm');
+    const authStatus = document.getElementById('authStatus');
+    const pageNames = new Set(['index.html', 'dashboard.html', 'market.html', 'signals.html', 'testing.html', 'notifications.html', 'settings.html']);
+    const params = new URLSearchParams(location.search);
+    const requestedPage = params.get('next');
+    const nextPage = pageNames.has(requestedPage) ? requestedPage : 'dashboard.html';
+    apiUrl.value = window.MyfxAuth.apiBase();
+    apiUrl.addEventListener('change', checkSetup);
+    const isLiveServer = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) && location.port === '5500';
+    if (isLiveServer || location.protocol === 'file:') {
+      location.replace('http://127.0.0.1:8000/signin.html' + location.search);
+    }
+
+    function showStatus(message, bad = true) {
+      authStatus.textContent = message;
+      authStatus.style.color = bad ? 'var(--red)' : 'var(--green)';
+    }
+
+    async function request(path, payload) {
+      const base = apiUrl.value.trim().replace(/\/+$/, '');
+      if (!base) throw new Error('Enter the backend API URL.');
+      sessionStorage.setItem('myfx_api_url', base);
+      const response = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || `Request failed (${response.status})`);
+      return result;
+    }
+
+    async function checkSetup() {
+      try {
+        const base = apiUrl.value.trim().replace(/\/+$/, '');
+        sessionStorage.setItem('myfx_api_url', base);
+        const response = await fetch(`${base}/api/v1/auth/status`);
+        const state = await response.json();
+        if (typeof state.has_admin !== 'boolean') throw new Error('This address is not the trading API. Start the backend first.');
+        loginForm.hidden = false;
+        bootstrapForm.hidden = true;
+        document.getElementById('authHeading').textContent = 'Sign in';
+        document.getElementById('authIntro').textContent = 'Sign in to your account to access the private trading dashboard.';
+        if (!response.ok) throw new Error(state.detail || `API request failed (${response.status})`);
+        if (state.setup_available) {
+          loginForm.hidden = true;
+          bootstrapForm.hidden = false;
+          document.getElementById('authHeading').textContent = 'Create your administrator';
+          document.getElementById('authIntro').textContent = 'Complete one-time setup before signing in. There is no public registration.';
+        } else if (!state.has_admin) {
+          showStatus('No active administrator account. Ask your server administrator to restore access.');
+        }
+      } catch (error) {
+        showStatus(`Cannot reach the API: ${error.message}`);
+      }
+    }
+
+    async function saveAndContinue(session) {
+      window.MyfxAuth.saveSession(apiUrl.value.trim().replace(/\/+$/, ''), session);
+      window.location.replace(nextPage);
+    }
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showStatus('Signing in…', false);
+      try {
+        const session = await request('/api/v1/auth/login', {
+          username: document.getElementById('username').value.trim(),
+          password: document.getElementById('password').value
+        });
+        await saveAndContinue(session);
+      } catch (error) {
+        showStatus(error.message);
+      }
+    });
+
+    bootstrapForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showStatus('Creating administrator…', false);
+      try {
+        const session = await request('/api/v1/auth/bootstrap', {
+          setup_token: document.getElementById('setupToken').value,
+          username: document.getElementById('adminUsername').value.trim(),
+          password: document.getElementById('adminPassword').value
+        });
+        await saveAndContinue(session);
+      } catch (error) {
+        showStatus(error.message);
+      }
+    });
+
+    if (!isLiveServer && location.protocol !== 'file:') checkSetup();
+  </script>
+</body>
+</html>

@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyfxTradeassistant | Market</title>
+  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <script src="navigation.js" defer></script>
+  <script src="auth.js?v=4-recovery"></script>
+  <style>
+    .connection-panel {
+      container-type: inline-size;
+      margin: 0 0 14px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: radial-gradient(ellipse at top left, #142d47, #0d192a 70%);
+    }
+    .connection-panel summary { cursor: pointer; color: var(--muted); font-size: .875rem; }
+    .connection-panel[open] .connection-heading { margin-top: 14px; }
+    .connection-heading, .connection-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+    .connection-heading h3 { margin: 0; font-size: 1rem; }
+    .connection-heading a { color: var(--blue); font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; }
+    .connection-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 28px;
+      margin: 14px 0 12px;
+      padding: 0;
+      list-style: none;
+    }
+    .connection-step {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0a1728;
+    }
+    .connection-step strong { font-size: .9rem; }
+    .connection-step small, .connection-summary { color: var(--muted); font-size: .78rem; }
+    .connection-state { display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: .78rem; }
+    .connection-state::before { content: ''; flex: 0 0 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .connection-state[data-tone="online"] { color: var(--green); }
+    .connection-state[data-tone="waiting"] { color: var(--amber); }
+    .connection-state[data-tone="offline"] { color: var(--red); }
+    .connection-arrow {
+      position: absolute;
+      left: 100%;
+      top: 50%;
+      width: 28px;
+      transform: translateY(-50%);
+      color: var(--blue);
+      text-align: center;
+    }
+    @container (max-width: 620px) {
+      .connection-steps { grid-template-columns: 1fr; gap: 18px; }
+      .connection-step { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px; }
+      .connection-step small { flex: 1 0 120px; }
+      .connection-step .connection-state { margin-left: auto; }
+      .connection-arrow { top: 100%; left: 50%; transform: translateX(-50%) rotate(90deg); }
+    }
+    .market-card {
+      background: #0b1625;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: clip;
+    }
+    .chart-stage { position: relative; background: #0b1524; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .chart-stage canvas {
+      width: 100%;
+      height: clamp(390px, 56vh, 620px);
+      display: block;
+      cursor: crosshair;
+    }
+    .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+    .chart-workspace { min-width: 0; }
+    .chart-toolbar { padding: 18px 20px 12px; }
+    .inline-actions { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+    .inline-actions label { display: grid; gap: 4px; color: var(--muted); font-size: .85rem; }
+    .inline-actions button { align-self: end; }
+    select { background: #101d2e; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+    .market-status { margin: 0 0 12px; color: var(--muted); font-size: .82rem; }
+    .market-status[data-state="live"] { color: var(--green); }
+    .market-status[data-state="waiting"] { color: var(--amber); }
+    .market-status[data-state="offline"] { color: var(--red); }
+    .market-quote, .candle-readout { display: flex; flex-wrap: wrap; gap: 9px 20px; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .market-quote { padding: 14px 20px; }
+    .candle-readout { min-height: 2.5rem; padding: 10px 20px; border-top: 1px solid var(--line); }
+    .market-quote strong, .candle-readout strong { color: var(--text); }
+    .candle-readout time { min-width: 9em; }
+    .market-workspace { display: grid; grid-template-columns: clamp(240px, 23vw, 320px) minmax(0, 1fr); }
+    .instrument-browser { background: #0f1b2c; padding: 20px; min-width: 0; border-right: 1px solid var(--line); }
+    .instrument-browser h3, .chart-heading { margin: 0 0 8px; font-size: 1.15rem; }
+    .instrument-browser label { display: grid; gap: 5px; margin: 8px 0; color: var(--muted); font-size: .85rem; }
+    .instrument-browser input, .instrument-browser select { width: 100%; }
+    .instrument-browser input { padding: 8px 10px; background: #101d2e; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+    .symbol-list { height: clamp(295px, 47vh, 510px); overflow-y: auto; margin-top: 14px; scrollbar-gutter: stable; }
+    .symbol-row { width: 100%; display: grid; gap: 4px; padding: 10px 9px; text-align: left; border: 1px solid transparent; border-bottom-color: #1a2a40; border-radius: 6px; background: transparent; color: var(--text); }
+    .symbol-row:hover { background: #15253b; }
+    .symbol-row[aria-pressed="true"] { background: #182d49; border-color: #4775a8; }
+    .symbol-row strong { font-size: .87rem; letter-spacing: .025em; }
+    .symbol-row small { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .symbol-folder { margin: 10px 8px 4px; color: var(--muted); font-size: .72rem; }
+    @media (max-width: 780px) {
+      .market-workspace { grid-template-columns: minmax(0, 1fr); }
+      .instrument-browser { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; }
+      .symbol-list { height: 210px; }
+      .chart-stage canvas { height: clamp(300px, 50vh, 460px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html">
+          <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+          <span>MyfxTradeassistant</span>
+        </a>
+        <button class="secondary-button nav-toggle" type="button" aria-controls="main-menu" aria-expanded="false">Menu</button>
+        <nav class="site-menu" id="main-menu" aria-label="Main navigation">
+          <div class="nav-group">
+            <a class="nav-link" href="dashboard.html">Dashboard</a>
+            <a class="nav-link" href="market.html" aria-current="page">Markets</a>
+            <a class="nav-link" href="signals.html">Signals</a>
+            <a class="nav-link" href="testing.html">Testing</a>
+          </div>
+          <div class="nav-group nav-group--utility">
+            <a class="nav-link" href="notifications.html">Notifications</a>
+            <a class="nav-link" href="settings.html">Settings</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="topbar">
+        <div>
+          <h2>Market prices</h2>
+        </div>
+      </div>
+
+      <details class="connection-panel">
+        <summary>Broker and alert connections</summary>
+        <div class="connection-heading">
+          <h3 id="connectionHeading">How alerts and prices travel</h3>
+          <a href="signals.html#tradingview-setup">Set up TradingView alerts</a>
+        </div>
+        <ol class="connection-steps" role="list">
+          <li class="connection-step">
+            <strong>TradingView</strong>
+            <small>Indicator and strategy alerts</small>
+            <span class="connection-state" id="tradingViewState">Checking</span>
+            <span class="connection-arrow" aria-hidden="true">→</span>
+          </li>
+          <li class="connection-step">
+            <strong>Myfx</strong>
+            <small>Checks alerts and queues orders</small>
+            <span class="connection-state" id="systemState">Checking</span>
+            <span class="connection-arrow" aria-hidden="true">↔</span>
+          </li>
+          <li class="connection-step">
+            <strong>Windows bridge</strong>
+            <small>Relays prices and demo orders</small>
+            <span class="connection-state" id="bridgeState">Checking</span>
+            <span class="connection-arrow" aria-hidden="true">↔</span>
+          </li>
+          <li class="connection-step">
+            <strong id="brokerTerminalName">MetaTrader</strong>
+            <small>Broker quotes and fills</small>
+            <span class="connection-state" id="brokerState">Checking</span>
+          </li>
+        </ol>
+        <div class="connection-summary">
+          <span id="lastSignal">Checking for received signals</span>
+          <span id="demoOrderState">Checking demo orders</span>
+        </div>
+      </details>
+
+      <div class="market-card">
+        <div class="market-workspace">
+        <section class="instrument-browser" aria-labelledby="instrumentHeading">
+          <h3 id="instrumentHeading">Market Watch</h3>
+          <label>Folder
+            <select id="marketFolder">
+              <option>Forex</option><option>Crypto</option><option>Stocks</option><option>Indices</option>
+              <option>Metals</option><option>Other</option>
+            </select>
+          </label>
+          <label>Find an instrument <input id="symbolSearch" type="search" placeholder="Symbol or name" /></label>
+          <div class="symbol-list" id="symbolList" role="group" aria-label="Instruments"></div>
+          <p class="small" id="catalogStatus" role="status">Loading instruments…</p>
+          <button class="secondary-button" id="moreSymbols" type="button" hidden>Show more</button>
+        </section>
+        <section class="chart-workspace" aria-labelledby="chartHeading">
+        <div class="chart-toolbar">
+        <h3 class="chart-heading" id="chartHeading">Select an instrument</h3>
+        <p class="market-status" id="marketStatus" role="status">Checking the terminal connection…</p>
+        <div class="inline-actions">
+          <label>Time per candle
+            <select id="timeframeSelect">
+              <option value="M1">1 minute</option>
+              <option value="M5">5 minutes</option>
+              <option value="M15">15 minutes</option>
+              <option value="H1">1 hour</option>
+            </select>
+          </label>
+          <label>Candles shown
+            <select id="chartRange">
+              <option value="30">30</option><option value="60">60</option><option value="100" selected>100</option>
+            </select>
+          </label>
+          <button class="secondary-button" id="refreshChart" type="button">Refresh now</button>
+          <button class="secondary-button" id="toggleChart" type="button">Pause auto-refresh</button>
+        </div>
+        </div>
+        <div class="candle-readout">
+          <time id="candleTime">Latest candle</time>
+          <span>Open <strong id="candleOpen">—</strong></span>
+          <span>High <strong id="candleHigh">—</strong></span>
+          <span>Low <strong id="candleLow">—</strong></span>
+          <span>Close <strong id="candleClose">—</strong></span>
+        </div>
+        <div class="chart-stage">
+          <canvas id="chartCanvas" width="1200" height="460" tabindex="0" aria-label="Candlestick chart. Use the arrow keys to inspect candles."></canvas>
+          <div class="chart-empty" id="chartEmpty">Waiting for candles</div>
+        </div>
+        <div class="market-quote">
+          <span>Sell price <strong id="bidValue">—</strong></span>
+          <span>Buy price <strong id="askValue">—</strong></span>
+          <span>Price difference <strong id="spreadValue">—</strong></span>
+          <span>Last price update <strong id="quoteTime">—</strong></span>
+        </div>
+        </section>
+        </div>
+      </div>
+      <footer class="site-footer">
+        <span>MT5 demo only · Live trading is not supported</span>
+        <span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('chartCanvas');
+    const ctx = canvas.getContext('2d');
+    const symbolList = document.getElementById('symbolList');
+    const chartRange = document.getElementById('chartRange');
+    const chartEmpty = document.getElementById('chartEmpty');
+    const marketFolder = document.getElementById('marketFolder');
+    const symbolSearch = document.getElementById('symbolSearch');
+    const moreSymbols = document.getElementById('moreSymbols');
+    const timeframeSelect = document.getElementById('timeframeSelect');
+    const toggleChart = document.getElementById('toggleChart');
+    const marketStatus = document.getElementById('marketStatus');
+    const timeLabel = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+    const quoteLabel = new Intl.DateTimeFormat(undefined, {
+      month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+    });
+    let currentSymbol = '';
+    let currentSource = 'MT5';
+    let instruments = [];
+    let cryptoLoad;
+    let visibleSymbols = 80;
+    let running = true;
+    let candles = [];
+    let inspectedCandle = null;
+    let chartPlot = null;
+    let chartRequest;
+    let checkingConnection = false;
+    let priceDigits = 5;
+
+    function setConnectionState(id, label, tone = '') {
+      const item = document.getElementById(id);
+      item.textContent = label;
+      item.dataset.tone = tone;
+    }
+
+    function demoOrderStatus(dashboard, readiness) {
+      if (dashboard.bridge_platform === 'MT4') return 'MT4 charts · Select MT5 for demo orders';
+      if (dashboard.emergency_stop || dashboard.mode === 'STOPPED') return 'Demo orders stopped';
+      if (!dashboard.demo_execution_configured) return 'Demo orders off';
+      if (dashboard.daily_loss_lock) return 'Daily loss limit reached';
+      if (dashboard.mode === 'PAUSED') return 'Demo orders paused';
+      if (!dashboard.bridge?.online || dashboard.bridge.account_trade_mode !== 'DEMO') return 'Demo orders need an MT5 demo connection';
+      if (!dashboard.bridge.trade_allowed) return 'Trading permissions are off in MT5';
+      if (!readiness) return 'Demo order status unavailable';
+      if (!readiness.ready_for_demo_approval) return 'Waiting for demo order permissions';
+      return dashboard.mode === 'AUTO_DEMO' ? 'Automatic demo orders ready' : 'Demo orders require approval';
+    }
+
+    async function refreshConnection() {
+      if (checkingConnection) return;
+      checkingConnection = true;
+      try {
+        const [dashboardResult, readinessResult] = await Promise.allSettled([
+          MyfxAuth.api('/api/v1/dashboard', { cache: 'no-store' }),
+          MyfxAuth.api('/api/v1/readiness', { cache: 'no-store' }),
+        ]);
+        const dashboard = dashboardResult.value;
+        if (!dashboard) {
+          setConnectionState('systemState', 'Unavailable', 'offline');
+          for (const id of ['tradingViewState', 'bridgeState', 'brokerState']) {
+            setConnectionState(id, 'Status unavailable');
+          }
+          document.getElementById('lastSignal').textContent = 'Signal history unavailable';
+          document.getElementById('demoOrderState').textContent = 'Demo order status unavailable';
+          return;
+        }
+
+        if (window.location.protocol !== 'https:') setConnectionState('tradingViewState', 'Needs public HTTPS', 'waiting');
+        else if (!dashboard.tradingview_alerts_enabled) setConnectionState('tradingViewState', 'Setup needed', 'waiting');
+        else setConnectionState('tradingViewState', 'Webhook configured', 'online');
+
+        const bridgeOnline = Boolean(dashboard.bridge?.online);
+        document.getElementById('brokerTerminalName').textContent = dashboard.bridge_platform === 'MT4' ? 'MetaTrader 4' : 'MetaTrader 5';
+        const demoConnected = bridgeOnline && dashboard.bridge.account_trade_mode === 'DEMO';
+        setConnectionState('systemState', 'Online', 'online');
+        setConnectionState('bridgeState', bridgeOnline ? 'Connected' : 'No current feed', bridgeOnline ? 'online' : 'offline');
+        setConnectionState('brokerState', demoConnected ? 'Demo connected' : bridgeOnline ? 'Demo login needed' : 'Waiting for bridge', demoConnected ? 'online' : 'waiting');
+
+        const receivedAt = Date.parse(dashboard.signals?.[0]?.received_at);
+        document.getElementById('lastSignal').textContent = Number.isFinite(receivedAt)
+          ? `Last signal received ${quoteLabel.format(new Date(receivedAt))}` : 'No signals received yet';
+        document.getElementById('demoOrderState').textContent = demoOrderStatus(dashboard, readinessResult.value);
+      } finally {
+        checkingConnection = false;
+      }
+    }
+
+    function drawChart() {
+      chartPlot = null;
+      chartEmpty.hidden = candles.length > 0;
+      const bars = candles.slice(-Number(chartRange.value));
+      const selected = bars.find((bar) => bar.time === inspectedCandle);
+      const readout = selected || bars.at(-1);
+      const candleTime = document.getElementById('candleTime');
+      candleTime.dateTime = readout?.time || '';
+      candleTime.textContent = readout ? quoteLabel.format(new Date(readout.time)) : 'Latest candle';
+      for (const field of ['Open', 'High', 'Low', 'Close']) {
+        document.getElementById(`candle${field}`).textContent = readout ? readout[field.toLowerCase()].toFixed(priceDigits) : '—';
+      }
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const scale = window.devicePixelRatio || 1;
+      const pixelWidth = Math.round(width * scale);
+      const pixelHeight = Math.round(height * scale);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#0b1524';
+      ctx.fillRect(0, 0, width, height);
+
+      if (!bars.length) return;
+
+      const min = Math.min(...bars.map((bar) => bar.low));
+      const high = Math.max(...bars.map((bar) => bar.high));
+      const span = Math.max(high - min, 10 ** -priceDigits);
+      const max = high + span * 0.08;
+      const range = span * 1.16;
+      const pad = { top: 18, right: 78, bottom: 30, left: 14 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+      if (plotW <= 0 || plotH <= 0) return;
+      const priceY = (price) => pad.top + ((max - price) / range) * plotH;
+
+      const gridRows = Math.max(3, Math.floor(plotH / 68));
+      const gridColumns = Math.max(2, Math.floor(plotW / 135));
+      ctx.strokeStyle = '#1c2b40';
+      ctx.beginPath();
+      for (let i = 0; i <= gridRows; i++) {
+        const y = pad.top + (plotH / gridRows) * i;
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+      }
+      for (let i = 0; i <= gridColumns; i++) {
+        const x = pad.left + (plotW / gridColumns) * i;
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + plotH);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#9bb0cb';
+      ctx.font = '11px Segoe UI';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= gridRows; i++) {
+        const price = max - (range / gridRows) * i;
+        const y = pad.top + (plotH / gridRows) * i + 4;
+        ctx.fillText(price.toFixed(priceDigits), width - 8, y, pad.right - 12);
+      }
+
+      const candleSlot = plotW / bars.length;
+      chartPlot = { bars, left: pad.left, top: pad.top, width: plotW, height: plotH, candleSlot };
+      const candleWidth = Math.min(16, Math.max(1, candleSlot * 0.65));
+      bars.forEach((candle, idx) => {
+        const x = pad.left + idx * candleSlot + (candleSlot - candleWidth) / 2;
+        const openY = priceY(candle.open);
+        const closeY = priceY(candle.close);
+        const highY = priceY(candle.high);
+        const lowY = priceY(candle.low);
+        const color = candle.close >= candle.open ? '#31d6a0' : '#ff637c';
+
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x + candleWidth / 2, highY);
+        ctx.lineTo(x + candleWidth / 2, lowY);
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.fillRect(x, Math.min(openY, closeY), candleWidth, Math.max(2, Math.abs(closeY - openY)));
+      });
+
+      const latestClose = bars.at(-1).close;
+      const latestY = priceY(latestClose);
+      ctx.strokeStyle = '#68a8ff';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, latestY);
+      ctx.lineTo(width - pad.right, latestY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#16395e';
+      ctx.fillRect(width - pad.right + 3, latestY - 9, pad.right - 8, 18);
+      ctx.fillStyle = '#eaf1fb';
+      ctx.fillText(latestClose.toFixed(priceDigits), width - 8, latestY + 4, pad.right - 12);
+
+      if (selected) {
+        const cursorX = pad.left + (bars.indexOf(selected) + 0.5) * candleSlot;
+        const cursorY = priceY(selected.close);
+        ctx.strokeStyle = '#94aeca';
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cursorX, pad.top);
+        ctx.lineTo(cursorX, pad.top + plotH);
+        ctx.moveTo(pad.left, cursorY);
+        ctx.lineTo(width - pad.right, cursorY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = '#9bb0cb';
+      const labelCount = Math.min(bars.length, width < 480 ? 2 : 5);
+      for (let i = 0; i < labelCount; i++) {
+        const ratio = labelCount === 1 ? 0 : i / (labelCount - 1);
+        const index = Math.round(ratio * (bars.length - 1));
+        ctx.textAlign = i === 0 ? 'left' : i === labelCount - 1 ? 'right' : 'center';
+        ctx.fillText(timeLabel.format(new Date(bars[index].time)), pad.left + ratio * plotW, height - 9);
+      }
+    }
+
+    function setStatus(message, state = '') {
+      if (marketStatus.textContent !== message) marketStatus.textContent = message;
+      marketStatus.dataset.state = state;
+      chartEmpty.textContent = state === 'offline' ? 'Chart feed unavailable' : 'Waiting for candles';
+    }
+
+    function folderFor(path) {
+      const root = path.split('\\')[0].toLowerCase();
+      if (root.includes('forex') || root === 'fx') return 'Forex';
+      if (root.includes('crypto')) return 'Crypto';
+      if (root.includes('index') || root.includes('indices')) return 'Indices';
+      if (root === 'nasdaq' || root.includes('stock') || root.includes('equities')) return 'Stocks';
+      if (root === 'metals') return 'Metals';
+      return 'Other';
+    }
+
+    function renderSymbols() {
+      const search = symbolSearch.value.trim().toLowerCase();
+      const rows = instruments.filter((row) => row.category === marketFolder.value &&
+        (!search || `${row.symbol} ${row.description} ${row.folder}`.toLowerCase().includes(search)));
+      const groups = new Map();
+      for (const row of rows.slice(0, visibleSymbols)) {
+        if (!groups.has(row.folder)) {
+          const group = document.createElement('div');
+          const heading = document.createElement('div');
+          heading.className = 'symbol-folder';
+          heading.textContent = row.folder.replaceAll('\\', ' / ');
+          group.append(heading);
+          groups.set(row.folder, group);
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'symbol-row';
+        button.dataset.symbol = row.symbol;
+        button.dataset.source = row.source;
+        button.setAttribute('aria-pressed', String(row.symbol === currentSymbol && row.source === currentSource));
+        const symbol = document.createElement('strong');
+        symbol.textContent = row.symbol;
+        button.append(symbol);
+        if (row.description) {
+          const description = document.createElement('small');
+          description.textContent = row.description;
+          button.append(description);
+        }
+        groups.get(row.folder).append(button);
+      }
+      const scrollTop = symbolList.scrollTop;
+      symbolList.replaceChildren(...groups.values());
+      symbolList.scrollTop = scrollTop;
+      moreSymbols.hidden = rows.length <= visibleSymbols;
+      document.getElementById('catalogStatus').textContent = rows.length
+        ? `${Math.min(visibleSymbols, rows.length).toLocaleString()} of ${rows.length.toLocaleString()} instruments`
+        : search ? 'No matches in this folder.' : 'No instruments available in this folder.';
+    }
+
+    async function loadCrypto() {
+      if (instruments.some((row) => row.category === 'Crypto')) return;
+      document.getElementById('catalogStatus').textContent = 'Connecting to Coinbase Exchange…';
+      cryptoLoad ??= MyfxAuth.api('/api/v1/crypto/symbols').then((products) => {
+        instruments.push(...products.map((row) => ({ ...row, category: 'Crypto', source: 'Coinbase' })));
+      }).finally(() => { cryptoLoad = undefined; });
+      await cryptoLoad;
+    }
+
+    async function loadSymbols() {
+      try {
+        const [catalog, connection] = await Promise.all([
+          MyfxAuth.api('/api/v1/market/symbols'), MyfxAuth.api('/api/v1/connections')
+        ]);
+        const platform = connection.platform;
+        const symbols = catalog.length || platform === 'MT4' ? catalog : (await MyfxAuth.api('/api/v1/risk')).allowed_symbols.map(
+          (symbol) => ({ symbol, folder: symbol.startsWith('XAU') ? 'Metals' : 'Forex', description: '' }));
+        instruments = [...symbols.map((row) => ({
+          ...row, folder: row.folder || 'Uncategorized', category: folderFor(row.folder), source: platform
+        })), ...instruments.filter((row) => row.source === 'Coinbase')];
+        if (!currentSymbol || (currentSource !== 'Coinbase' && currentSource !== platform)) {
+          currentSymbol = '';
+          currentSource = platform;
+          const first = instruments.find((row) => row.category === marketFolder.value && row.symbol === 'EURUSD')
+            || instruments.find((row) => row.category === marketFolder.value)
+            || instruments.find((row) => row.source === platform);
+          if (first) {
+            marketFolder.value = first.category;
+            selectSymbol(first.symbol, first.source);
+          }
+          else {
+            chartRequest = undefined;
+            clearChart();
+            document.getElementById('chartHeading').textContent = 'Select an instrument';
+            setStatus(`Waiting for ${platform} to publish its instruments. Check the connection in Settings.`, 'waiting');
+          }
+        }
+        renderSymbols();
+      } catch (error) {
+        document.getElementById('catalogStatus').textContent = `Could not load instruments. ${error.message}`;
+      }
+    }
+
+    function clearChart() {
+      candles = [];
+      inspectedCandle = null;
+      drawChart();
+      for (const id of ['bidValue', 'askValue', 'spreadValue', 'quoteTime']) {
+        document.getElementById(id).textContent = '—';
+      }
+    }
+
+    function changeChart() {
+      chartRequest = undefined;
+      clearChart();
+      setStatus('Loading candles…');
+      refreshChart(true);
+    }
+
+    async function refreshChart(manual = false) {
+      if ((!running && !manual) || !currentSymbol || chartRequest) return;
+      const request = {};
+      chartRequest = request;
+      try {
+        const source = currentSource;
+        const data = source === 'Coinbase'
+          ? await MyfxAuth.api(`/api/v1/crypto/chart?symbol=${encodeURIComponent(currentSymbol)}&timeframe=${timeframeSelect.value}`, { cache: 'no-store' })
+          : await MyfxAuth.api(`/api/v1/market?symbol=${encodeURIComponent(currentSymbol)}&timeframe=${timeframeSelect.value}&count=100`, { cache: 'no-store' });
+        if (chartRequest !== request) return;
+        if (data.status === 'waiting') {
+          setStatus(`Waiting for ${source} to send quotes for this instrument.`, 'waiting');
+          return;
+        }
+        const receivedCandles = (data.candles || []).map((bar) => ({
+          time: bar.time, open: Number(bar.open), high: Number(bar.high), low: Number(bar.low), close: Number(bar.close)
+        }));
+        if (!receivedCandles.length) throw new Error(`${source} has not provided any candles yet`);
+        candles = receivedCandles;
+        priceDigits = data.price_digits ?? (currentSymbol.includes('JPY') ? 3 : currentSymbol.includes('XAU') ? 2 : 5);
+        drawChart();
+        document.getElementById('bidValue').textContent = data.bid == null ? '—' : Number(data.bid).toFixed(priceDigits);
+        document.getElementById('askValue').textContent = data.ask == null ? '—' : Number(data.ask).toFixed(priceDigits);
+        document.getElementById('spreadValue').textContent = data.bid == null || data.ask == null
+          ? '—' : (Number(data.ask) - Number(data.bid)).toFixed(priceDigits);
+        const quoteTime = Date.parse(data.quote_at);
+        const quoteAge = (Date.parse(data.observed_at) - quoteTime) / 1000 + data.freshness_seconds;
+        document.getElementById('quoteTime').textContent = Number.isFinite(quoteTime)
+          ? quoteLabel.format(new Date(quoteTime)) : 'Unavailable';
+        if (quoteAge > 120) {
+          setStatus(`${source} · No recent quotes. Prices move when new quotes arrive.`, 'waiting');
+        } else if (quoteAge >= -30) {
+          setStatus(`${source} · Receiving recent quotes`, 'live');
+        } else {
+          setStatus(`${source} · Showing available candles. Waiting for a current quote.`, 'waiting');
+        }
+      } catch (error) {
+        if (chartRequest !== request) return;
+        setStatus(candles.length ? `Showing the last received candles. ${error.message}` : error.message, 'offline');
+      } finally {
+        if (chartRequest === request) chartRequest = undefined;
+      }
+    }
+
+    function selectSymbol(symbol, source) {
+      currentSymbol = symbol;
+      currentSource = source;
+      document.getElementById('chartHeading').textContent = `${symbol} · ${source}${source === 'Coinbase' ? ' (chart only)' : ''}`;
+      changeChart();
+    }
+
+    symbolList.addEventListener('click', (event) => {
+      const row = event.target.closest('.symbol-row');
+      if (!row || row.getAttribute('aria-pressed') === 'true') return;
+      symbolList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+      row.setAttribute('aria-pressed', 'true');
+      selectSymbol(row.dataset.symbol, row.dataset.source);
+    });
+    chartRange.addEventListener('change', drawChart);
+
+    function inspectCandle(bar) {
+      const time = bar?.time || null;
+      if (time === inspectedCandle) return;
+      inspectedCandle = time;
+      drawChart();
+    }
+
+    function inspectPointer(event) {
+      if (!chartPlot) return;
+      const rect = canvas.getBoundingClientRect();
+      const { bars, left, top, width, height, candleSlot } = chartPlot;
+      const x = event.clientX - rect.left - left;
+      const y = event.clientY - rect.top - top;
+      inspectCandle(x >= 0 && x < width && y >= 0 && y < height ? bars[Math.floor(x / candleSlot)] : null);
+    }
+
+    canvas.addEventListener('pointermove', (event) => { if (event.pointerType !== 'touch') inspectPointer(event); });
+    canvas.addEventListener('pointerdown', inspectPointer);
+    canvas.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') inspectCandle(null); });
+    canvas.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        inspectCandle(null);
+        return;
+      }
+      if (!chartPlot || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const bars = chartPlot.bars;
+      const selected = bars.findIndex((bar) => bar.time === inspectedCandle);
+      const index = selected === -1 ? bars.length - 1 : selected;
+      const direction = event.key === 'ArrowLeft' ? -1 : 1;
+      inspectCandle(bars[Math.max(0, Math.min(bars.length - 1, index + direction))]);
+    });
+    async function openCryptoFolder() {
+      try {
+        await loadCrypto();
+        if (marketFolder.value === 'Crypto' && !instruments.some((row) =>
+          row.category === 'Crypto' && row.symbol === currentSymbol && row.source === currentSource)) {
+          const pairs = instruments.filter((row) => row.category === 'Crypto');
+          const first = pairs.find((row) => row.symbol === 'BTC-USD') || pairs[0];
+          if (first) selectSymbol(first.symbol, first.source);
+        }
+        renderSymbols();
+      } catch (error) {
+        if (marketFolder.value === 'Crypto') document.getElementById('catalogStatus').textContent = error.message;
+      }
+    }
+    marketFolder.addEventListener('change', () => {
+      visibleSymbols = 80;
+      symbolSearch.value = '';
+      renderSymbols();
+      if (marketFolder.value === 'Crypto') openCryptoFolder();
+    });
+    symbolSearch.addEventListener('input', () => { visibleSymbols = 80; renderSymbols(); });
+    moreSymbols.addEventListener('click', () => { visibleSymbols += 80; renderSymbols(); });
+    timeframeSelect.addEventListener('change', changeChart);
+    document.getElementById('refreshChart').addEventListener('click', () => {
+      if (currentSymbol) refreshChart(true);
+      if (marketFolder.value === 'Crypto') openCryptoFolder();
+      loadSymbols();
+      refreshConnection();
+    });
+
+    toggleChart.addEventListener('click', () => {
+      running = !running;
+      toggleChart.textContent = running ? 'Pause auto-refresh' : 'Resume auto-refresh';
+      if (running) refreshChart();
+      else {
+        chartRequest = undefined;
+        setStatus('Auto-refresh paused. Use Refresh now to check for new prices.', 'waiting');
+      }
+    });
+
+    new ResizeObserver(drawChart).observe(canvas);
+    window.addEventListener('myfx-auth-ready', () => {
+      loadSymbols();
+      refreshConnection();
+      setInterval(refreshChart, 5000);
+      setInterval(refreshConnection, 15000);
+    }, { once: true });
+  </script>
+</body>
+</html>

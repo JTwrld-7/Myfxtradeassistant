@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyfxTradeassistant | Notifications</title>
+  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <script src="navigation.js" defer></script>
+  <script src="auth.js?v=4-recovery"></script>
+  <style>
+    .notification-list { display:grid; gap:12px; margin-top:20px; }
+    .notification-item { background:linear-gradient(155deg,#122137,#0f1b2b); border:1px solid var(--line); border-radius:12px; padding:16px; }
+    .notification-item.unread { border-left:4px solid var(--blue); }
+    .notification-item h3 { margin:0 0 6px; font-size:1rem; }
+    .notification-item p { margin:6px 0; color:#b7c7dc; line-height:1.5; }
+    .notification-meta { color:var(--muted); font-size:.75rem; }
+    .notification-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html">
+          <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+          <span>MyfxTradeassistant</span>
+        </a>
+        <button class="secondary-button nav-toggle" type="button" aria-controls="main-menu" aria-expanded="false">Menu</button>
+        <nav class="site-menu" id="main-menu" aria-label="Main navigation">
+          <div class="nav-group">
+            <a class="nav-link" href="dashboard.html">Dashboard</a>
+            <a class="nav-link" href="market.html">Markets</a>
+            <a class="nav-link" href="signals.html">Signals</a>
+            <a class="nav-link" href="testing.html">Testing</a>
+          </div>
+          <div class="nav-group nav-group--utility">
+            <a class="nav-link" href="notifications.html" aria-current="page">Notifications</a>
+            <a class="nav-link" href="settings.html">Settings</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <main class="content">
+      <header class="topbar">
+        <div><div class="eyebrow">System activity</div><h2>Notifications</h2></div>
+        <div class="notification-actions">
+          <button class="secondary-button" id="enableBrowser" type="button">Enable browser alerts</button>
+          <button class="primary-button" id="markAll" type="button">Mark all read</button>
+        </div>
+      </header>
+      <section class="hero-card">
+        <div><div class="eyebrow">Signals, trades & safety events</div><h3 id="unreadSummary">Loading notifications…</h3><p>Alerts are in-app only. Browser notifications are best-effort while this page is open; this deployment does not send push notifications when your browser is closed.</p></div>
+      </section>
+      <p id="notificationStatus" role="status" aria-live="polite"></p>
+      <section id="notificationList" class="notification-list" aria-live="polite"></section>
+      <footer class="site-footer"><span>MT5 demo only · Notifications do not control trading</span><span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span></footer>
+    </main>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    let knownIds = new Set();
+    let firstLoad = true;
+
+    function renderNotifications(items, unreadCount) {
+      $('unreadSummary').textContent = `${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`;
+      $('notificationList').innerHTML = items.map((item) => `
+        <article class="notification-item ${item.is_read ? '' : 'unread'}">
+          <div class="notification-meta">${escapeHtml(item.level)} · ${escapeHtml(new Date(item.created_at).toLocaleString())}${item.signal_id ? ` · ${escapeHtml(item.signal_id)}` : ''}</div>
+          <h3>${escapeHtml(item.title)}</h3>
+          <p>${escapeHtml(item.detail)}</p>
+          ${item.is_read ? '<span class="notification-meta">Read</span>' : `<button class="secondary-button mark-read" type="button" data-event-id="${item.id}">Mark read</button>`}
+        </article>`).join('') || '<article class="notification-item"><p>No notifications yet.</p></article>';
+      document.querySelectorAll('.mark-read').forEach((button) => button.addEventListener('click', async () => {
+        await MyfxAuth.api(`/api/v1/notifications/${button.dataset.eventId}/read`, { method:'POST' });
+        await refresh(false);
+      }));
+    }
+
+    async function refresh(sendBrowserAlerts) {
+      const data = await MyfxAuth.api('/api/v1/notifications?limit=100');
+      renderNotifications(data.items, data.unread_count);
+      const fresh = data.items.filter((item) => !knownIds.has(item.id));
+      if (!firstLoad && sendBrowserAlerts && 'Notification' in window && Notification.permission === 'granted') {
+        fresh.forEach((item) => new Notification(item.title, { body:item.detail, tag:`myfx-${item.id}` }));
+      }
+      data.items.forEach((item) => knownIds.add(item.id));
+      firstLoad = false;
+    }
+
+    $('enableBrowser').addEventListener('click', async () => {
+      if (!('Notification' in window)) {
+        $('notificationStatus').textContent = 'This browser does not support desktop notifications.';
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      $('notificationStatus').textContent = permission === 'granted'
+        ? 'Browser alerts enabled while this page is open.'
+        : 'Browser alert permission was not granted; in-app notifications remain available.';
+    });
+    $('markAll').addEventListener('click', async () => {
+      try {
+        await MyfxAuth.api('/api/v1/notifications/read-all', { method:'POST' });
+        await refresh(false);
+        $('notificationStatus').textContent = 'All notifications marked read.';
+      } catch (error) { $('notificationStatus').textContent = error.message; }
+    });
+    window.addEventListener('myfx-auth-ready', async () => {
+      try {
+        await refresh(false);
+        window.setInterval(() => refresh(true).catch((error) => { $('notificationStatus').textContent = error.message; }), 20000);
+      } catch (error) { $('notificationStatus').textContent = `Could not load notifications: ${error.message}`; }
+    }, { once:true });
+  </script>
+</body>
+</html>

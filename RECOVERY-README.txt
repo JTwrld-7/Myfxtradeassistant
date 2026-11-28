@@ -1,0 +1,1 @@
+Extract into a NEW folder. Run OPEN-NEW-DASHBOARD.bat, not the old desktop shortcut. Recovery is localhost-only on port 18765. Demo execution disabled. Do not deploy. To restore normal authentication use the normal backend launcher without MYFX_LOCAL_RECOVERY, on port 8000. Sign-in is retained there.

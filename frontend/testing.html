@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyfxTradeassistant | Testing</title>
+  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <script src="navigation.js" defer></script>
+  <script src="auth.js?v=4-recovery"></script>
+  <style>
+    .testing-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:20px; }
+    .testing-card { background:linear-gradient(155deg,#122137,#0f1b2b); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+    .testing-card label { display:block; color:#9bb2cf; font-size:.78rem; margin:12px 0 6px; }
+    .testing-card input,.testing-card select { width:100%; background:#081827; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+    .testing-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .testing-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+    .result-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0; }
+    .result-stat { background:#0a1726; padding:12px; border-radius:10px; }
+    .result-stat span { display:block; color:var(--muted); font-size:.72rem; }
+    .result-stat strong { display:block; margin-top:5px; font-size:1.05rem; }
+    .table-wrap { overflow:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { text-align:left; padding:9px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    th { color:var(--muted); font-size:.7rem; text-transform:uppercase; }
+    .assumptions { color:#b7c7dc; font-size:.82rem; line-height:1.5; }
+    @media(max-width:760px) { .testing-grid,.result-grid { grid-template-columns:1fr 1fr; } }
+    @media(max-width:520px) { .testing-grid,.result-grid,.testing-fields { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html">
+          <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+          <span>MyfxTradeassistant</span>
+        </a>
+        <button class="secondary-button nav-toggle" type="button" aria-controls="main-menu" aria-expanded="false">Menu</button>
+        <nav class="site-menu" id="main-menu" aria-label="Main navigation">
+          <div class="nav-group">
+            <a class="nav-link" href="dashboard.html">Dashboard</a>
+            <a class="nav-link" href="market.html">Markets</a>
+            <a class="nav-link" href="signals.html">Signals</a>
+            <a class="nav-link" href="testing.html" aria-current="page">Testing</a>
+          </div>
+          <div class="nav-group nav-group--utility">
+            <a class="nav-link" href="notifications.html">Notifications</a>
+            <a class="nav-link" href="settings.html">Settings</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <main class="content">
+      <header class="topbar">
+        <div><div class="eyebrow">Historical evaluation</div><h2>Backtest & paper replay</h2></div>
+      </header>
+      <div class="hero-card">
+        <div><div class="eyebrow">No live orders</div><h3>Replay your own candles and TradingView signals</h3><p>Both tools use the configured signal validation, stop/target mode, risk-per-trade, spread, UTC sessions, position limits and daily limits. Upload historical files; no sample or fabricated market prices are used.</p></div>
+      </div>
+      <section class="testing-grid">
+        <div class="testing-card">
+          <h3>Market data & signals</h3>
+          <p>OHLC CSV columns: <code>time,open,high,low,close</code>. Signal JSON is an array containing <code>signal_id</code>, <code>action</code>, <code>timestamp</code>, and optional <code>stop_loss</code>, <code>take_profit</code>, <code>confidence</code>, <code>strategy</code>.</p>
+          <label for="candlesFile">Historical candles CSV</label><input id="candlesFile" type="file" accept=".csv,text/csv" />
+          <label for="signalsFile">TradingView signals JSON</label><input id="signalsFile" type="file" accept=".json,application/json" />
+          <div class="testing-fields">
+            <div><label for="symbol">Symbol</label><select id="symbol"></select></div>
+            <div><label for="timeframe">Timeframe</label><select id="timeframe"><option>M1</option><option selected>M5</option><option>M15</option><option>H1</option></select></div>
+            <div><label for="initialBalance">Starting balance</label><input id="initialBalance" type="number" min="1" value="10000" /></div>
+            <div><label for="contractSize">Contract size / units per lot</label><input id="contractSize" type="number" min="0.000001" value="100000" /></div>
+            <div><label for="volumeMin">Broker minimum lot</label><input id="volumeMin" type="number" min="0.000001" step="any" value="0.01" /></div>
+            <div><label for="volumeMax">Broker maximum lot</label><input id="volumeMax" type="number" min="0.000001" step="any" value="100" /></div>
+            <div><label for="volumeStep">Broker lot step</label><input id="volumeStep" type="number" min="0.000001" step="any" value="0.01" /></div>
+            <div><label for="pointSize">Symbol point size</label><input id="pointSize" type="number" min="0.00000001" step="any" value="0.00001" /></div>
+            <div><label for="spread">Fixed spread (price units)</label><input id="spread" type="number" min="0" step="any" value="0" /></div>
+            <div><label for="commission">Commission per lot per side</label><input id="commission" type="number" min="0" step="any" value="0" /></div>
+          </div>
+          <div class="testing-actions">
+            <button class="primary-button" id="runBacktest" type="button">Run backtest</button>
+            <button class="secondary-button" id="runPaper" type="button">Run paper replay</button>
+          </div>
+          <p class="small">Paper replay is a virtual historical simulation. It does not keep trading after this replay and is not connected to a live quote stream.</p>
+        </div>
+        <div class="testing-card">
+          <h3>Results</h3>
+          <p id="testStatus" role="status">Sign in and load your configured risk settings to begin.</p>
+          <div id="resultArea"></div>
+        </div>
+      </section>
+      <section class="testing-card" style="margin-top:20px;">
+        <h3>Recent saved simulations</h3>
+        <div class="table-wrap"><table><thead><tr><th>Run</th><th>Symbol</th><th>Timeframe</th><th>Trades</th><th>Net P/L</th><th>Created</th></tr></thead><tbody id="historyRows"><tr><td colspan="6">Sign in to load saved runs.</td></tr></tbody></table></div>
+      </section>
+      <footer class="site-footer"><span>MT5 demo only · Simulations never send orders</span><span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span></footer>
+    </main>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    let riskSettings;
+    function setStatus(message, bad = true) { $('testStatus').textContent = message; $('testStatus').style.color = bad ? 'var(--red)' : 'var(--green)'; }
+    async function parseCandles(file) {
+      const lines = (await file.text()).trim().split(/\r?\n/);
+      if (lines.length < 3) throw new Error('CSV needs a header and at least two candle rows.');
+      const headers = lines[0].split(',').map((item) => item.trim().toLowerCase());
+      const index = (name, alternate) => headers.indexOf(name) >= 0 ? headers.indexOf(name) : headers.indexOf(alternate);
+      const indexes = { time:index('time','timestamp'), open:index('open',''), high:index('high',''), low:index('low',''), close:index('close','') };
+      if (Object.values(indexes).some((value) => value < 0)) throw new Error('CSV header must contain time (or timestamp), open, high, low, close.');
+      return lines.slice(1).filter((line) => line.trim()).map((line, rowIndex) => {
+        const values = line.split(',').map((item) => item.trim());
+        const rawTime = values[indexes.time];
+        const time = /^\d{4}-\d\d-\d\d[T ]/.test(rawTime) && !/[zZ]|[+-]\d\d:\d\d$/.test(rawTime) ? `${rawTime.replace(' ', 'T')}Z` : rawTime;
+        const bar = { time, open:Number(values[indexes.open]), high:Number(values[indexes.high]), low:Number(values[indexes.low]), close:Number(values[indexes.close]) };
+        if (!Number.isFinite(Date.parse(bar.time)) || Object.values(bar).some((value) => typeof value === 'number' && !Number.isFinite(value))) throw new Error(`Invalid candle values at CSV row ${rowIndex + 2}.`);
+        return bar;
+      });
+    }
+    async function requestSimulation(path) {
+      const file = $('candlesFile').files[0];
+      const signalsFile = $('signalsFile').files[0];
+      if (!file || !signalsFile) throw new Error('Select both the candle CSV and signal JSON files.');
+      const candles = await parseCandles(file);
+      const signals = JSON.parse(await signalsFile.text());
+      if (!Array.isArray(signals) || signals.length === 0) throw new Error('Signal file must contain a non-empty JSON array.');
+      const body = {
+        symbol:$('symbol').value, timeframe:$('timeframe').value, candles, signals,
+        initial_balance:Number($('initialBalance').value), contract_size:Number($('contractSize').value),
+        volume_min:Number($('volumeMin').value), volume_max:Number($('volumeMax').value),
+        volume_step:Number($('volumeStep').value), point_size:Number($('pointSize').value),
+        spread_price:Number($('spread').value), commission_per_lot:Number($('commission').value)
+      };
+      return MyfxAuth.api(path, { method:'POST', body:JSON.stringify(body) });
+    }
+    function renderResult(result) {
+      const money = (value) => Number(value).toFixed(2);
+      $('resultArea').innerHTML = `
+        <div class="result-grid">
+          <div class="result-stat"><span>Simulated trades</span><strong>${result.trade_count}</strong></div>
+          <div class="result-stat"><span>Net P/L</span><strong>${money(result.net_pnl)}</strong></div>
+          <div class="result-stat"><span>Win rate</span><strong>${money(result.win_rate_pct)}%</strong></div>
+          <div class="result-stat"><span>Max drawdown</span><strong>${money(result.max_drawdown)}</strong></div>
+        </div>
+        <p>Starting ${money(result.initial_balance)} · Ending ${money(result.final_balance)} · Profit factor ${result.profit_factor == null ? '—' : money(result.profit_factor)} · Rejected signals ${result.rejected_signal_count}</p>
+        ${result.disclaimer ? `<p class="small">${escapeHtml(result.disclaimer)}</p>` : ''}
+        <div class="table-wrap"><table><thead><tr><th>Signal</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Lots</th><th>Exit</th><th>P/L</th><th>Reason</th></tr></thead><tbody>
+          ${(result.trades || []).map((trade) => `<tr><td>${escapeHtml(trade.signal_id)}</td><td>${trade.action}</td><td>${trade.entry}</td><td>${trade.stop_loss}</td><td>${trade.take_profit}</td><td>${trade.lots}</td><td>${trade.exit_price}</td><td>${money(trade.pnl)}</td><td>${trade.close_reason}</td></tr>`).join('') || '<tr><td colspan="9">No trades executed in this simulation.</td></tr>'}
+        </tbody></table></div>
+        ${(result.rejected_signals || []).length ? `<h4>Rejected signals</h4><ul>${result.rejected_signals.map((item) => `<li>${escapeHtml(item.signal_id)}: ${escapeHtml(item.reason)}</li>`).join('')}</ul>` : ''}
+        <ul class="assumptions">${result.assumptions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+    }
+    async function loadHistory() {
+      const rows = await MyfxAuth.api('/api/v1/simulations');
+      $('historyRows').innerHTML = rows.map((row) => `<tr><td>${row.kind}</td><td>${escapeHtml(row.symbol)}</td><td>${row.timeframe}</td><td>${row.result.trade_count}</td><td>${Number(row.result.net_pnl).toFixed(2)}</td><td>${new Date(row.created_at).toLocaleString()}</td></tr>`).join('') || '<tr><td colspan="6">No saved simulations.</td></tr>';
+    }
+    async function run(path) {
+      setStatus('Running historical simulation…', false);
+      try {
+        const result = await requestSimulation(path);
+        renderResult(result);
+        setStatus(`${result.kind === 'BACKTEST' ? 'Backtest' : 'Paper replay'} saved as run #${result.simulation_id}. No broker orders were sent.`, false);
+        await loadHistory();
+      } catch (error) {
+        setStatus(`Simulation failed: ${error.message}`);
+      }
+    }
+    $('runBacktest').addEventListener('click', () => run('/api/v1/simulations/backtest'));
+    $('runPaper').addEventListener('click', () => run('/api/v1/simulations/paper-replay'));
+    window.addEventListener('myfx-auth-ready', async () => {
+      try {
+        riskSettings = await MyfxAuth.api('/api/v1/risk');
+        $('symbol').replaceChildren(...riskSettings.allowed_symbols.map((value) => { const option=document.createElement('option'); option.value=value; option.textContent=value; return option; }));
+        $('pointSize').value = '0.00001';
+        await loadHistory();
+        setStatus('Ready. Load your candle CSV and TradingView signal JSON.', false);
+      } catch (error) { setStatus(`Could not load simulation settings: ${error.message}`); }
+    }, { once:true });
+  </script>
+</body>
+</html>
