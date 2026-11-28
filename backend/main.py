@@ -35,6 +35,8 @@ load_dotenv(APP_DIR / ".env")
 DB_PATH = Path(os.getenv("MYFX_DB_PATH", "myfxtradeassistant.db")).expanduser()
 if not DB_PATH.is_absolute():
     DB_PATH = APP_DIR / DB_PATH
+CLOUD_DATABASE_URL = os.getenv("TURSO_DATABASE_URL", "")
+CLOUD_DATABASE_TOKEN = os.getenv("TURSO_AUTH_TOKEN", "")
 WEBHOOK_SECRET = os.getenv("TRADINGVIEW_WEBHOOK_SECRET", "")
 AUTH_BOOTSTRAP_TOKEN = os.getenv("AUTH_BOOTSTRAP_TOKEN", "")
 AUTH_SESSION_HOURS = max(1, int(os.getenv("AUTH_SESSION_HOURS", "12")))
@@ -385,6 +387,23 @@ class BridgeResult(BaseModel):
 
 @contextmanager
 def db_conn():
+    if CLOUD_DATABASE_URL:
+        from cloud_database import CloudDatabase
+
+        if not CLOUD_DATABASE_TOKEN:
+            raise RuntimeError("Hosted database authentication is missing")
+        conn = CloudDatabase(CLOUD_DATABASE_URL, CLOUD_DATABASE_TOKEN)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        return
+    if os.getenv("VERCEL") == "1":
+        raise RuntimeError("Configure a persistent database for hosted Myfx")
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
@@ -1665,4 +1684,5 @@ def bridge_reconciliation(bridge_id: str = Query(min_length=3, max_length=80)):
 
 
 app.include_router(crypto_router, dependencies=[Depends(require_user)])
-app.mount("/", StaticFiles(directory=str(APP_DIR.parent / "frontend"), html=True), name="frontend")
+if os.getenv("VERCEL") != "1":
+    app.mount("/", StaticFiles(directory=str(APP_DIR.parent / "frontend"), html=True), name="frontend")

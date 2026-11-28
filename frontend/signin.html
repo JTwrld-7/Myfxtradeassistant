@@ -18,8 +18,11 @@
       <div class="eyebrow">Secure access</div>
       <h1 id="authHeading">Sign in</h1>
       <p id="authIntro">Sign in to your account to access the private trading dashboard.</p>
-      <label for="apiUrl">Backend API URL</label>
-      <input id="apiUrl" type="url" autocomplete="url" value="" />
+      <details class="small">
+        <summary>Server settings</summary>
+        <label for="apiUrl">Myfx server address</label>
+        <input id="apiUrl" type="url" autocomplete="url" value="" />
+      </details>
 
       <form id="loginForm" hidden>
         <label for="username">Username</label>
@@ -44,9 +47,8 @@
       </form>
       <p id="authStatus" role="status" aria-live="polite"></p>
       <a id="openLocalSignIn" class="secondary-button" href="http://127.0.0.1:8000/signin.html" hidden>Open Myfx on this PC</a>
-      <p class="small">For your co-founder: sign in as the administrator, then create their username and initial password under Settings → User accounts.</p>
     </section>
-    <footer class="site-footer"><span>MT5 demo only · Live trading is not supported</span><a href="index.html">Home</a></footer>
+    <footer class="site-footer"><span>MT5 demo only</span><a href="index.html">Home</a></footer>
   </main>
 
   <script>
@@ -119,7 +121,7 @@
       } catch (error) {
         if (check !== apiCheck || base !== apiUrl.value.trim().replace(/\/+$/, '')) return;
         if (location.protocol === 'https:' && base === location.origin) {
-          showStatus('Online sign-in is unavailable. Use the local Myfx app on your trading PC.');
+          showStatus('Myfx could not connect to the sign-in server. Refresh to try again.');
           localSignIn.href = `http://127.0.0.1:8000/signin.html?next=${encodeURIComponent(nextPage)}`;
           localSignIn.hidden = false;
         } else {
