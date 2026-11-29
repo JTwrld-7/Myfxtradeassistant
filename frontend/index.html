@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Control Center</title>
   <script src="theme.js?v=1"></script>
-  <link rel="stylesheet" href="styles.css?v=market-preview-1" />
+  <link rel="stylesheet" href="styles.css?v=webhook-flow-1" />
   <script src="navigation.js?v=2" defer></script>
   <script src="refresh.js?v=1"></script>
   <script src="market-preview.js?v=1" defer></script>
@@ -45,6 +45,7 @@
           <div class="overview-actions">
             <a class="primary-button" href="market.html">Explore markets</a>
             <a class="secondary-button" href="dashboard.html">Open dashboard</a>
+            <a class="secondary-button" href="#webhook-flow">See how it works</a>
           </div>
         </div>
         <figure class="market-preview" id="marketPreview">
@@ -60,6 +61,36 @@
           <div id="previewReadout" class="preview-readout"></div>
           <div id="previewStatus" class="preview-status" role="status">Loading exchange prices?</div>
         </figure>
+      </section>
+
+      <section class="webhook-flow" id="webhook-flow" aria-labelledby="flow-heading">
+        <header class="flow-heading">
+          <h2 id="flow-heading">How the webhook bot works</h2>
+          <p>Follow an alert from TradingView to the trading terminal.</p>
+        </header>
+        <ol class="flow-path" aria-label="Webhook integration flow">
+          <li class="flow-node">
+            <span class="flow-icon" aria-hidden="true">&#8599;</span>
+            <h3>TradingView</h3>
+            <p>Your indicator or strategy triggers an alert.</p>
+          </li>
+          <li class="flow-link" aria-hidden="true"><span>Webhook</span><i></i></li>
+          <li class="flow-node flow-node-myfx">
+            <img src="myfx-logo.jpg" alt="" width="40" height="40" />
+            <h3>MyfxTradeassistant</h3>
+            <p>The bot receives the alert, checks risk rules, and queues eligible orders.</p>
+          </li>
+          <li class="flow-link" aria-hidden="true"><span>Approved order</span><i></i></li>
+          <li class="flow-node">
+            <span class="flow-icon" aria-hidden="true">&#8644;</span>
+            <h3>MetaTrader</h3>
+            <p>The Windows connector sends the order to your connected MT5 demo terminal.</p>
+          </li>
+        </ol>
+        <div class="flow-actions">
+          <a class="secondary-button" href="signals.html#tradingview-setup">Set up TradingView alerts</a>
+          <a href="settings.html#metatrader">Connect MetaTrader</a>
+        </div>
       </section>
 
       <section class="tile-grid" aria-label="Workspace">

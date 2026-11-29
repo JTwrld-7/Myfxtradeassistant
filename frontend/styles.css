@@ -524,3 +524,41 @@ tbody tr:hover { background: var(--panel-strong); }
 @media (prefers-reduced-motion: reduce) {
   .refresh-control[aria-busy="true"] .refresh-icon { animation: none; }
 }
+
+
+.webhook-flow {
+  margin-top: 24px;
+  padding: clamp(18px, 3.5vw, 38px);
+  border: 1px solid var(--gold-edge);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 108%, var(--gold-soft), transparent 65%), var(--panel);
+  box-shadow: var(--shadow);
+}
+.flow-heading h2 { margin: 0; font-size: clamp(1.42rem, 3vw, 2.15rem); letter-spacing: -.04em; }
+.flow-heading p { margin: 6px 0 0; color: var(--muted); }
+.flow-path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(64px, .38fr) minmax(0, 1.1fr) minmax(64px, .38fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 22px 0;
+  padding: 0;
+  list-style: none;
+}
+.flow-node { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-strong); }
+.flow-node-myfx { border-color: var(--gold-edge); background: var(--gold-soft); }
+.flow-node h3 { margin: 8px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+.flow-node p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+.flow-icon, .flow-node img { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; }
+.flow-node img { border: 1px solid var(--gold-edge); object-fit: contain; }
+.flow-icon { color: var(--blue); background: var(--blue-soft); font-size: 1.3rem; }
+.flow-link { display: grid; align-self: center; gap: 6px; color: var(--gold); font-size: .7rem; font-weight: 700; text-align: center; }
+.flow-link i { position: relative; height: 3px; background: repeating-linear-gradient(90deg, var(--gold-edge) 0 7px, transparent 7px 12px); }
+.flow-link i::after { content: ""; position: absolute; right: 0; top: -4px; border-block: 5px solid transparent; border-left: 7px solid var(--gold); }
+.flow-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.flow-actions > a:not(.secondary-button) { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 780px) {
+  .flow-path { grid-template-columns: minmax(0, 1fr); }
+  .flow-link { justify-self: start; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; margin-left: 28px; }
+  .flow-link i { height: 25px; width: 3px; background: repeating-linear-gradient(0deg, var(--gold-edge) 0 7px, transparent 7px 12px); }
+  .flow-link i::after { top: auto; right: -4px; bottom: 0; border-inline: 5px solid transparent; border-top: 7px solid var(--gold); border-bottom: 0; }
+}
