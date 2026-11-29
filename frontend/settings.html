@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Settings</title>
   <script src="theme.js?v=1"></script>
-  <link rel="stylesheet" href="styles.css?v=market-preview-1" />
+  <link rel="stylesheet" href="styles.css?v=device-guide-1" />
   <script src="navigation.js?v=2" defer></script>
   <script src="refresh.js?v=1"></script>
   <script src="auth.js?v=4-recovery"></script>
@@ -50,6 +50,14 @@
     .connection-explainer p { margin: 0 0 8px; color: var(--text); line-height: 1.5; }
     .connection-explainer p:last-child { margin-bottom: 0; }
     .connection-explainer a { color: var(--blue); text-decoration: underline; }
+    .device-guide { margin-top: 12px; }
+    .phone-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+    .phone-steps li { display: grid; align-content: start; gap: 5px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+    .phone-steps li span { color: var(--muted); font-size: .82rem; line-height: 1.45; }
+    .connection-explainer .phone-feed-state { margin: 12px 0 8px; font-weight: 650; color: var(--amber); }
+    .phone-feed-state[data-online="true"] { color: var(--green); }
+    .device-link { padding: 0; border: 0; background: transparent; color: var(--blue); text-decoration: underline; }
+    @media (max-width: 600px) { .phone-steps { grid-template-columns: minmax(0, 1fr); } }
     #connectionMessage { color: var(--muted); }
     .connection-card input, .connection-card select { margin-bottom: 8px; }
     .connection-card .setup-step { margin-top: 14px; padding: 14px; background: var(--panel-strong); border-radius: 10px; }
@@ -100,66 +108,85 @@
             </div>
             <a class="primary-button" href="market.html" id="openConnectedCharts" hidden>Open my charts</a>
           </div>
-          <aside class="connection-explainer" aria-labelledby="connectionDevices">
-            <h4 id="connectionDevices">Can I use Myfx with just my phone?</h4>
-            <p><strong>Yes, for the website.</strong> Sign in, review alerts, and <a href="market.html#crypto">open crypto charts</a> without setting up MetaTrader.</p>
-            <p><strong>To see your broker's charts in Myfx,</strong> run the desktop MT4 or MT5 app and the Myfx connector on a Windows PC or a Windows VPS (a computer you access remotely). The connector sends prices from MetaTrader to Myfx. Once it's running, you can watch those charts from your phone.</p>
-          </aside>
-          <fieldset id="terminalChoices" class="terminal-choices">
-            <legend>Which MetaTrader do you use?</legend>
-            <label><input type="radio" name="terminal" value="MT5" checked /><span><strong>MetaTrader 5</strong><small id="statusMT5">Checking?</small></span></label>
-            <label><input type="radio" name="terminal" value="MT4" /><span><strong>MetaTrader 4</strong><small id="statusMT4">Checking?</small></span></label>
+          <fieldset id="connectionMode" class="terminal-choices">
+            <legend>How will you use Myfx?</legend>
+            <label><input type="radio" name="deviceMode" value="windows" checked /><span><strong>Windows setup</strong><small>Install the connector on a PC or Windows VPS</small></span></label>
+            <label><input type="radio" name="deviceMode" value="phone" /><span><strong>Phone view</strong><small>Watch your charts from a phone browser</small></span></label>
           </fieldset>
+          <section id="phoneGuide" class="connection-explainer device-guide" aria-labelledby="phone-heading" hidden>
+            <h4 id="phone-heading">View from your phone</h4>
+            <ol class="phone-steps" aria-label="Phone viewing demonstration">
+              <li><strong>Connect once on Windows</strong><span>Open desktop MetaTrader and run your Myfx connector on the same Windows PC or VPS.</span></li>
+              <li><strong>Open Myfx on your phone</strong><span>Use your phone browser and sign in to the same Myfx account you used for setup.</span></li>
+              <li><strong>Check the feed and open charts</strong><span>Keep MetaTrader and the connector running on Windows while you watch the charts on your phone.</span></li>
+            </ol>
+            <details>
+              <summary>I only have a phone</summary>
+              <p>The mobile MetaTrader app cannot run the Myfx connector. If you have access to a Windows VPS, open its remote desktop from your phone, then follow <button class="device-link" type="button" id="showWindowsSetup">Windows setup</button> there. A Windows VPS is a Windows computer you access remotely.</p>
+              <p>You can still review alerts and <a href="market.html#crypto">browse crypto charts</a> in Myfx with just your phone.</p>
+            </details>
+            <p id="phoneFeedState" class="phone-feed-state" role="status">Checking your broker feed?</p>
+            <a class="primary-button" id="phoneCharts" href="market.html" hidden>View my broker charts</a>
+          </section>
+          <div id="windowsGuide">
+            <fieldset id="terminalChoices" class="terminal-choices">
+              <legend>Which MetaTrader do you use?</legend>
+              <label><input type="radio" name="terminal" value="MT5" checked /><span><strong>MetaTrader 5</strong><small id="statusMT5">Checking?</small></span></label>
+              <label><input type="radio" name="terminal" value="MT4" /><span><strong>MetaTrader 4</strong><small id="statusMT4">Checking?</small></span></label>
+            </fieldset>
 
-          <div id="terminalGuide" hidden>
-            <p class="small">Follow these steps on the Windows computer running MetaTrader.</p>
-            <div class="setup-step" id="mt5Setup">
-              <ol>
-                <li>On your Windows trading PC, open <strong>MetaTrader 5</strong> and sign in to your demo account.</li>
-                <li>
-                  <button class="primary-button" type="button" id="downloadMt5">Download my MT5 connector</button>
-                  <p class="small">This download is linked to your Myfx account. Keep it private.</p>
-                </li>
-                <li>Extract the ZIP, then double-click <strong>Start Myfx MT5.cmd</strong>. Keep that window and MetaTrader open.</li>
-              </ol>
+            <div id="terminalGuide" hidden>
+              <p class="small">Follow these steps on the Windows computer running MetaTrader.</p>
+              <div class="setup-step" id="mt5Setup">
+                <ol>
+                  <li>On your Windows trading PC, open <strong>MetaTrader 5</strong> and sign in to your demo account.</li>
+                  <li>
+                    <button class="primary-button" type="button" id="downloadMt5">Download my MT5 connector</button>
+                    <p class="small">This download is linked to your Myfx account. Keep it private.</p>
+                  </li>
+                  <li>Extract the ZIP, then double-click <strong>Start Myfx MT5.cmd</strong>. Keep that window and MetaTrader open.</li>
+                </ol>
+              </div>
+              <div class="setup-step" id="mt4Setup" hidden>
+                <ol>
+                  <li>Open <strong>MetaTrader 4</strong> and sign in to your demo account.</li>
+                  <li>
+                    <a class="primary-button" href="MyfxMT4Bridge.mq4" download>Download MT4 connector</a>
+                    <p>In MT4, open <strong>File ? Open Data Folder</strong>, place the file in <strong>MQL4 ? Experts</strong>, then open it in MetaEditor and click <strong>Compile</strong>.</p>
+                  </li>
+                  <li>
+                    In MT4, go to <strong>Tools ? Options ? Expert Advisors</strong>, enable <strong>Allow WebRequest for listed URL</strong>, and add this address.
+                    <label for="mt4ServerUrl">Myfx website address</label>
+                    <div class="copy-row"><input id="mt4ServerUrl" readonly /><button class="secondary-button" type="button" data-copy="mt4ServerUrl">Copy</button></div>
+                    <p id="mt4LocalStep" hidden>Run <strong>OPEN-MT4-CONNECTION.bat</strong> on this PC to make that address available.</p>
+                  </li>
+                  <li>
+                    Drag <strong>MyfxMT4Bridge</strong> from the MT4 Navigator onto one chart. In <strong>Inputs</strong>, paste the address into <strong>ServerUrl</strong> and your private code into <strong>ConnectionKey</strong>.
+                    <div class="button-row"><button class="secondary-button" type="button" id="mt4KeyButton">Create my MT4 code</button></div>
+                    <div id="mt4KeyRow" hidden>
+                      <label for="mt4Key">My MT4 connection code</label>
+                      <div class="copy-row"><input id="mt4Key" readonly autocomplete="off" spellcheck="false" /><button class="secondary-button" type="button" data-copy="mt4Key">Copy</button></div>
+                    </div>
+                    <details><summary>Chart time and connection help</summary><p>Allow the connector to run on that chart and keep MT4 open. Set <strong>BrokerUtcOffsetMinutes</strong> to your broker's server offset, for example 120 for UTC+2. Look in the MT4 <strong>Experts</strong> tab if the connection is waiting.</p></details>
+                  </li>
+                </ol>
+              </div>
+              <details id="showTerminalSetup" hidden><summary>Show setup steps</summary></details>
             </div>
-            <div class="setup-step" id="mt4Setup" hidden>
-              <ol>
-                <li>Open <strong>MetaTrader 4</strong> and sign in to your demo account.</li>
-                <li>
-                  <a class="primary-button" href="MyfxMT4Bridge.mq4" download>Download MT4 connector</a>
-                  <p>In MT4, open <strong>File ? Open Data Folder</strong>, place the file in <strong>MQL4 ? Experts</strong>, then open it in MetaEditor and click <strong>Compile</strong>.</p>
-                </li>
-                <li>
-                  In MT4, go to <strong>Tools ? Options ? Expert Advisors</strong>, enable <strong>Allow WebRequest for listed URL</strong>, and add this address.
-                  <label for="mt4ServerUrl">Myfx website address</label>
-                  <div class="copy-row"><input id="mt4ServerUrl" readonly /><button class="secondary-button" type="button" data-copy="mt4ServerUrl">Copy</button></div>
-                  <p id="mt4LocalStep" hidden>Run <strong>OPEN-MT4-CONNECTION.bat</strong> on this PC to make that address available.</p>
-                </li>
-                <li>
-                  Drag <strong>MyfxMT4Bridge</strong> from the MT4 Navigator onto one chart. In <strong>Inputs</strong>, paste the address into <strong>ServerUrl</strong> and your private code into <strong>ConnectionKey</strong>.
-                  <div class="button-row"><button class="secondary-button" type="button" id="mt4KeyButton">Create my MT4 code</button></div>
-                  <div id="mt4KeyRow" hidden>
-                    <label for="mt4Key">My MT4 connection code</label>
-                    <div class="copy-row"><input id="mt4Key" readonly autocomplete="off" spellcheck="false" /><button class="secondary-button" type="button" data-copy="mt4Key">Copy</button></div>
-                  </div>
-                  <details><summary>Chart time and connection help</summary><p>Allow the connector to run on that chart and keep MT4 open. Set <strong>BrokerUtcOffsetMinutes</strong> to your broker's server offset, for example 120 for UTC+2. Look in the MT4 <strong>Experts</strong> tab if the connection is waiting.</p></details>
-                </li>
-              </ol>
+            <div class="button-row">
+              <button class="primary-button" type="button" id="useTerminal" hidden>Use for my charts</button>
+              <button class="secondary-button" type="button" id="disconnectTerminal" hidden>Disconnect</button>
             </div>
-            <details id="showTerminalSetup" hidden><summary>Show setup steps</summary></details>
+            <p id="connectionMessage" role="status">Checking your connection?</p>
+            <details id="localOrderSetup" hidden>
+              <summary>Local MT5 demo orders</summary>
+              <p>The Windows execution connector can place demo orders from the local app. Personal connectors send chart prices.</p>
+              <button class="secondary-button" type="button" id="startLocalMt5">Start local MT5 connector</button>
+            </details>
           </div>
           <div class="button-row">
             <button class="secondary-button refresh-control" id="refreshTerminalStatus" type="button" aria-busy="false"><span class="refresh-icon" aria-hidden="true">&#8635;</span>Check connection</button>
-            <button class="primary-button" type="button" id="useTerminal" hidden>Use for my charts</button>
-            <button class="secondary-button" type="button" id="disconnectTerminal" hidden>Disconnect</button>
           </div>
-          <p id="connectionMessage" role="status">Checking your connection?</p>
-          <details id="localOrderSetup" hidden>
-            <summary>Local MT5 demo orders</summary>
-            <p>The Windows execution connector can place demo orders from the local app. Personal connectors send chart prices.</p>
-            <button class="secondary-button" type="button" id="startLocalMt5">Start local MT5 connector</button>
-          </details>
         </section>
         <div class="settings-card" data-admin-only>
           <h4>User accounts</h4>
@@ -396,6 +423,30 @@
     document.getElementById('mt4ServerUrl').value = isHosted ? location.origin : 'http://127.0.0.1';
     document.getElementById('mt4LocalStep').hidden = isHosted;
 
+    const deviceChoices = document.getElementById('connectionMode');
+    const phoneGuide = document.getElementById('phoneGuide');
+    const windowsGuide = document.getElementById('windowsGuide');
+    const phoneState = document.getElementById('phoneFeedState');
+
+    function showDeviceMode() {
+      const isPhone = deviceChoices.querySelector('input:checked').value === 'phone';
+      phoneGuide.hidden = !isPhone;
+      windowsGuide.hidden = isPhone;
+      document.getElementById('openConnectedCharts').hidden = isPhone || phoneState.dataset.online !== 'true';
+    }
+
+    if (matchMedia('(max-width: 700px) and (pointer: coarse)').matches) {
+      deviceChoices.querySelector('input[value="phone"]').checked = true;
+    }
+    deviceChoices.addEventListener('change', showDeviceMode);
+    document.getElementById('showWindowsSetup').addEventListener('click', () => {
+      const windowsOption = deviceChoices.querySelector('input[value="windows"]');
+      windowsOption.checked = true;
+      showDeviceMode();
+      windowsOption.focus();
+    });
+    showDeviceMode();
+
     const chosenPlatform = () => platformChoices.querySelector('input:checked').value;
     const message = (value) => { connectionMessage.textContent = value; };
 
@@ -418,7 +469,13 @@
       document.getElementById('disconnectTerminal').hidden = !terminal.paired;
       document.getElementById('useTerminal').hidden = !terminal.online || connectionState.platform === platform;
       const active = connectionState.platform && connectionState.terminals[connectionState.platform].online;
-      document.getElementById('openConnectedCharts').hidden = !active && !connectionState.legacy?.online;
+      const onlineFromPhone = Boolean(active || connectionState.legacy?.online);
+      phoneState.dataset.online = String(onlineFromPhone);
+      phoneState.textContent = onlineFromPhone ? 'Connected. Your broker charts are ready.'
+        : connectionState.terminals[connectionState.platform]?.paired ? 'Waiting for MetaTrader on Windows. Check that the terminal and connector are open.'
+        : 'No broker feed connected. Finish Windows setup to view your broker charts here.';
+      document.getElementById('phoneCharts').hidden = !onlineFromPhone;
+      showDeviceMode();
       mt5Button.textContent = terminal.paired && platform === 'MT5' ? 'Replace my MT5 connector' : 'Download my MT5 connector';
       mt4Button.textContent = terminal.paired && platform === 'MT4' ? 'Replace my MT4 code' : 'Create my MT4 code';
     }
@@ -454,6 +511,12 @@
         if (initial || !previous || current.online !== previous.online || current.demo_required !== previous.demo_required) {
           explainConnection();
         }
+      } catch (error) {
+        phoneState.dataset.online = 'false';
+        phoneState.textContent = 'Could not check your connection. Tap Check connection to try again.';
+        document.getElementById('phoneCharts').hidden = true;
+        showDeviceMode();
+        throw error;
       } finally {
         updatingConnection = false;
         finishRefresh();
