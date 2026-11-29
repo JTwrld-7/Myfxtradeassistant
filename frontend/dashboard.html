@@ -45,7 +45,7 @@
       <section class="hero-card">
         <div>
           <h3>Account overview</h3>
-          <p>See whether MT5 is connected and whether the app can place demo orders.</p>
+          <p>Check your broker connection, open positions, and order status.</p>
         </div>
         <div class="hero-actions">
           <a class="primary-button" href="market.html">Open price charts</a>
@@ -55,23 +55,23 @@
       <p id="dashboardStatus" role="status" style="color:var(--muted);"></p>
 
       <div class="tile-grid" style="margin-top:20px;">
-        <div class="tile-card"><span class="tile-tag green">Account equity</span><h4 id="equityValue">—</h4><p id="accountCurrency">Waiting for MT5</p></div>
+        <div class="tile-card"><span class="tile-tag green">Account equity</span><h4 id="equityValue">—</h4><p id="accountCurrency">Waiting for broker data</p></div>
         <div class="tile-card"><span class="tile-tag blue">Signals</span><h4 id="signalTotal">—</h4><p id="pendingCount">Pending manual review: —</p></div>
-        <div class="tile-card"><span class="tile-tag amber">MT5 connection</span><h4 id="bridgeTag">Checking…</h4><p id="bridgeMessage">Checking the demo connection</p></div>
-        <div class="tile-card"><span class="tile-tag red">Demo orders</span><h4 id="modeTag">Checking…</h4><p id="executionStatus">Checking order settings</p></div>
+        <div class="tile-card"><span class="tile-tag amber">Order connection</span><h4 id="bridgeTag">Checking…</h4><p id="bridgeMessage">Checking the order connection</p></div>
+        <div class="tile-card"><span class="tile-tag red">Orders</span><h4 id="modeTag">Checking…</h4><p id="executionStatus">Checking order settings</p></div>
       </div>
       <div class="tile-grid" style="margin-top:16px;">
         <div class="tile-card"><span class="tile-tag blue">Daily closed P/L</span><h4 id="dailyPnl">—</h4><p>Broker UTC-day realized P/L</p></div>
-        <div class="tile-card"><span class="tile-tag amber">Floating P/L</span><h4 id="floatingPnl">—</h4><p>Open MT5 positions</p></div>
+        <div class="tile-card"><span class="tile-tag amber">Floating P/L</span><h4 id="floatingPnl">—</h4><p>Open positions</p></div>
         <div class="tile-card"><span class="tile-tag green">Win rate</span><h4 id="winRate">—</h4><p id="closedCount">Closed broker deals: —</p></div>
         <div class="tile-card"><span class="tile-tag red">Profit factor / drawdown</span><h4 id="profitDrawdown">—</h4><p>Trailing 365-day realized history</p></div>
       </div>
 
       <div class="info-grid" style="margin-top:20px;">
         <div class="info-card" data-admin-only>
-          <h4>Demo order controls</h4>
+          <h4>Order controls</h4>
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
-            <button class="primary-button" id="autoDemoBtn" type="button" disabled>Enable auto demo</button>
+            <button class="primary-button" id="autoDemoBtn" type="button" disabled>Enable automatic demo orders</button>
             <button class="secondary-button" id="manualBtn" type="button" disabled>Manual</button>
             <button class="secondary-button" id="pauseBtn" type="button" disabled>Pause</button>
             <button class="secondary-button" id="stopBtn" type="button" disabled>Emergency stop</button>
@@ -86,14 +86,14 @@
             <li id="brokerName">Broker / server: —</li>
             <li id="accountType">Account type: —</li>
             <li id="terminalName">Terminal: —</li>
-            <li id="lastHeartbeat">Last MT5 update: —</li>
+            <li id="lastHeartbeat">Last broker update: —</li>
           </ul>
         </div>
 
         <div class="info-card">
-          <h4>Demo order status</h4>
+          <h4>Order status</h4>
           <ul id="readinessList">
-            <li>Checking whether demo orders can be placed.</li>
+            <li>Checking order readiness.</li>
           </ul>
         </div>
       </div>
@@ -122,11 +122,11 @@
         </div>
       </div>
       <div class="info-card" style="margin-top:20px;">
-        <h4>Open MT5 positions</h4>
+        <h4>Open positions</h4>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Ticket</th><th>Symbol / Side</th><th>Volume</th><th>Entry / Current</th><th>Stop / Target</th><th>Floating P/L</th></tr></thead>
-            <tbody id="positionRows"><tr><td colspan="6">Connect the dashboard and MT5 bridge to monitor positions.</td></tr></tbody>
+            <tbody id="positionRows"><tr><td colspan="6">Connect the order terminal to monitor positions.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -177,7 +177,7 @@
 
     function renderPositions(positions, currency = '', available = false) {
       if (!positions || !positions.length) {
-        const message = available ? 'No open positions in MT5.' : 'Waiting for MT5 to send open positions.';
+        const message = available ? 'No open positions reported.' : 'Waiting for open positions from the broker terminal.';
         $('positionRows').innerHTML = `<tr><td colspan="6">${message}</td></tr>`;
         return;
       }
@@ -199,7 +199,7 @@
       try {
         const [dashboard, readiness] = await Promise.all([MyfxAuth.api('/api/v1/dashboard'), MyfxAuth.api('/api/v1/readiness')]);
         $('equityValue').textContent = dashboard.account?.account_equity ?? '—';
-        $('accountCurrency').textContent = dashboard.account?.account_currency || 'Waiting for MT5';
+        $('accountCurrency').textContent = dashboard.account?.account_currency || 'Waiting for broker data';
         const currency = dashboard.account?.account_currency || '';
         const formatMoney = (value) => value == null ? '—' : `${Number(value).toFixed(2)} ${currency}`.trim();
         $('dailyPnl').textContent = formatMoney(dashboard.account?.daily_realized_pnl);
@@ -217,23 +217,23 @@
         const demoConnected = dashboard.broker_connected && dashboard.bridge?.account_trade_mode === 'DEMO';
         $('bridgeTag').textContent = demoConnected ? 'Connected' : 'Disconnected';
         const platform = dashboard.bridge_platform || 'MT5';
-        $('bridgeMessage').textContent = demoConnected ? `${platform} demo account` : `Open ${platform} and start the bridge`;
-        if (dashboard.broker_connected && !demoConnected) $('bridgeMessage').textContent = `Sign in to a ${platform} demo account`;
+        $('bridgeMessage').textContent = demoConnected ? 'Order terminal connected' : 'Start the order connector to link your terminal';
+        if (dashboard.broker_connected && !demoConnected) $('bridgeMessage').textContent = `Sign in to a demo account on the order terminal`;
         const orderModes = { MANUAL: 'Manual approval', AUTO_DEMO: 'Automatic', PAUSED: 'Paused', STOPPED: 'Stopped' };
         $('modeTag').textContent = platform === 'MT4' ? 'Charts only' : dashboard.demo_execution_configured ? (orderModes[dashboard.mode] || 'Unavailable') : 'Off';
-        $('executionStatus').textContent = platform === 'MT4' ? 'Use MT5 for demo orders' : dashboard.demo_execution_configured ? 'Demo account only' : 'You can still view prices and signals';
+        $('executionStatus').textContent = platform === 'MT4' ? 'This connection provides charts' : dashboard.demo_execution_configured ? 'Demo account only' : 'You can still view prices and signals';
         $('brokerName').textContent = `Broker / server: ${dashboard.account?.account_company || '—'} / ${dashboard.account?.account_server || '—'}`;
         $('accountType').textContent = `Account type: ${dashboard.account?.account_trade_mode || '—'}`;
         $('terminalName').textContent = `Terminal: ${dashboard.bridge?.terminal_name || '—'}`;
-        $('lastHeartbeat').textContent = `Last MT5 update: ${dashboard.bridge?.seen_at ? new Date(dashboard.bridge.seen_at).toLocaleString() : '—'}`;
+        $('lastHeartbeat').textContent = `Last broker update: ${dashboard.bridge?.seen_at ? new Date(dashboard.bridge.seen_at).toLocaleString() : '—'}`;
         $('emergencyState').textContent = dashboard.emergency_stop ? 'Emergency stop: active' : 'Emergency stop: not active';
         if (dashboard.daily_loss_lock) $('emergencyState').textContent += ' · daily loss lock until next UTC day';
         const orderMessages = {
           'DEMO_EXECUTION_ENABLED is false on the API server': 'Demo orders are switched off.',
-          'BRIDGE_API_TOKEN is not configured': 'The MT5 connection needs to be configured.',
-          'MT5 bridge agent is offline': 'Open MT5 and start the bridge.',
-          'Connected account is not verified as a demo account': 'Sign in to an MT5 demo account.',
-          'MT5 terminal or account does not currently allow automated trading': 'MT5 has trading permissions turned off.'
+          'BRIDGE_API_TOKEN is not configured': 'Set up the order connection.',
+          'MT5 bridge agent is offline': 'Open the order terminal and start its connector.',
+          'Connected account is not verified as a demo account': 'Sign in to a demo account on the order terminal.',
+          'MT5 terminal or account does not currently allow automated trading': 'The order terminal has automated trading turned off.'
         };
         const orderBlockers = (readiness.blockers || []).filter((item) => item !== 'No live-account execution is supported by this project');
         $('readinessList').innerHTML = readiness.ready_for_demo_approval
@@ -286,7 +286,7 @@
       try {
         const signalId = encodeURIComponent(button.dataset.id);
         if (button.dataset.action === 'approve') {
-          if (!confirm('Queue one attempt for the connected MT5 DEMO account? Broker checks can still reject it.')) return;
+          if (!confirm('Queue one attempt for the connected demo account? Broker checks can still reject it.')) return;
           await MyfxAuth.api(`/api/v1/signals/${signalId}/approve`, { method: 'POST', body: JSON.stringify({ acknowledge_demo_only: true }) });
         } else {
           await MyfxAuth.api(`/api/v1/signals/${signalId}/reject`, { method: 'POST' });
