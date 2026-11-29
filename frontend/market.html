@@ -4,8 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Market</title>
-  <link rel="stylesheet" href="styles.css?v=daylight-1" />
-  <script src="navigation.js" defer></script>
+  <script src="theme.js?v=1"></script>
+  <link rel="stylesheet" href="styles.css?v=themes-1" />
+  <script src="navigation.js?v=2" defer></script>
   <script src="auth.js?v=4-recovery"></script>
   <style>
     .connection-panel {
@@ -14,7 +15,7 @@
       padding: 12px 16px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: linear-gradient(112deg, var(--panel), #edf4ff);
+      background: linear-gradient(112deg, var(--panel), var(--hero-tint));
     }
     .connection-panel summary { cursor: pointer; color: var(--muted); font-size: .875rem; }
     .connection-panel[open] .connection-heading { margin-top: 14px; }
@@ -108,7 +109,7 @@
     .symbol-list { height: clamp(295px, 47vh, 510px); overflow-y: auto; margin-top: 14px; scrollbar-gutter: stable; }
     .symbol-row { width: 100%; display: grid; gap: 4px; padding: 10px 9px; text-align: left; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 6px; background: transparent; color: var(--text); }
     .symbol-row:hover { background: var(--blue-soft); }
-    .symbol-row[aria-pressed="true"] { background: var(--blue-soft); border-color: #b7c6fc; }
+    .symbol-row[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--accent-border); }
     .symbol-row strong { font-size: .87rem; letter-spacing: .025em; }
     .symbol-row small { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .symbol-folder { margin: 10px 8px 4px; color: var(--muted); font-size: .72rem; }
@@ -141,6 +142,7 @@
             <a class="nav-link" href="settings.html">Settings</a>
           </div>
         </nav>
+        <button class="secondary-button theme-toggle" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><span aria-hidden="true" data-theme-icon>&#9728;</span><span class="theme-label">Light</span></button>
       </div>
     </header>
 
@@ -368,8 +370,10 @@
         canvas.height = pixelHeight;
       }
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const theme = getComputedStyle(canvas);
+      const colorFor = (name) => theme.getPropertyValue(name).trim();
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = colorFor('--panel');
       ctx.fillRect(0, 0, width, height);
 
       if (!bars.length) return;
@@ -387,7 +391,7 @@
 
       const gridRows = Math.max(3, Math.floor(plotH / 68));
       const gridColumns = Math.max(2, Math.floor(plotW / 135));
-      ctx.strokeStyle = '#e2eaf5';
+      ctx.strokeStyle = colorFor('--chart-grid');
       ctx.beginPath();
       for (let i = 0; i <= gridRows; i++) {
         const y = pad.top + (plotH / gridRows) * i;
@@ -401,7 +405,7 @@
       }
       ctx.stroke();
 
-      ctx.fillStyle = '#52637c';
+      ctx.fillStyle = colorFor('--muted');
       ctx.font = '11px Segoe UI';
       ctx.textAlign = 'right';
       for (let i = 0; i <= gridRows; i++) {
@@ -419,7 +423,7 @@
         const closeY = priceY(candle.close);
         const highY = priceY(candle.high);
         const lowY = priceY(candle.low);
-        const color = candle.close >= candle.open ? '#087960' : '#be3255';
+        const color = candle.close >= candle.open ? colorFor('--green') : colorFor('--red');
 
         ctx.strokeStyle = color;
         ctx.beginPath();
@@ -433,7 +437,7 @@
 
       const latestClose = bars.at(-1).close;
       const latestY = priceY(latestClose);
-      ctx.strokeStyle = '#244de0';
+      ctx.strokeStyle = colorFor('--button');
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(pad.left, latestY);
@@ -441,7 +445,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#244de0';
+      ctx.fillStyle = colorFor('--button');
       ctx.fillRect(width - pad.right + 3, latestY - 9, pad.right - 8, 18);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(latestClose.toFixed(priceDigits), width - 8, latestY + 4, pad.right - 12);
@@ -449,7 +453,7 @@
       if (selected) {
         const cursorX = pad.left + (bars.indexOf(selected) + 0.5) * candleSlot;
         const cursorY = priceY(selected.close);
-        ctx.strokeStyle = '#72839f';
+        ctx.strokeStyle = colorFor('--crosshair');
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
         ctx.moveTo(cursorX, pad.top);
@@ -460,7 +464,7 @@
         ctx.setLineDash([]);
       }
 
-      ctx.fillStyle = '#52637c';
+      ctx.fillStyle = colorFor('--muted');
       const labelCount = Math.min(bars.length, width < 480 ? 2 : 5);
       for (let i = 0; i < labelCount; i++) {
         const ratio = labelCount === 1 ? 0 : i / (labelCount - 1);
@@ -718,8 +722,14 @@
     });
 
     new ResizeObserver(drawChart).observe(canvas);
+    window.addEventListener('myfx-theme-change', drawChart);
     window.addEventListener('myfx-auth-ready', () => {
-      loadSymbols();
+      if (location.hash === '#crypto') {
+        marketFolder.value = 'Crypto';
+        openCryptoFolder().then(loadSymbols);
+      } else {
+        loadSymbols();
+      }
       refreshConnection();
       setInterval(refreshChart, 5000);
       setInterval(refreshConnection, 15000);

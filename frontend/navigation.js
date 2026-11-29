@@ -18,6 +18,6 @@ if (menuToggle) {
     }
   });
 
-  window.matchMedia('(max-width: 900px)').addEventListener('change', closeMenu);
+  window.matchMedia('(max-width: 1050px)').addEventListener('change', closeMenu);
   siteHeader.dataset.menuReady = 'true';
 }

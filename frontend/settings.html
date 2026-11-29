@@ -4,8 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Settings</title>
-  <link rel="stylesheet" href="styles.css?v=daylight-1" />
-  <script src="navigation.js" defer></script>
+  <script src="theme.js?v=1"></script>
+  <link rel="stylesheet" href="styles.css?v=themes-1" />
+  <script src="navigation.js?v=2" defer></script>
   <script src="auth.js?v=4-recovery"></script>
   <style>
     .settings-grid {
@@ -44,6 +45,10 @@
     .connection-card .copy-row { display: flex; gap: 8px; align-items: stretch; }
     .connection-card .copy-row input { min-width: 0; margin: 0; }
     .connection-card .button-row { margin-top: 12px; }
+    .connection-explainer { max-width: 740px; margin-top: 18px; padding: 14px; background: var(--blue-soft); border-radius: 10px; }
+    .connection-explainer p { margin: 0 0 8px; color: var(--text); line-height: 1.5; }
+    .connection-explainer p:last-child { margin-bottom: 0; }
+    .connection-explainer a { color: var(--blue); text-decoration: underline; }
     #connectionMessage { color: var(--muted); }
     .connection-card input, .connection-card select { margin-bottom: 8px; }
     .connection-card .setup-step { margin-top: 14px; padding: 14px; background: var(--panel-strong); border-radius: 10px; }
@@ -73,6 +78,7 @@
             <a class="nav-link" href="settings.html" aria-current="page">Settings</a>
           </div>
         </nav>
+        <button class="secondary-button theme-toggle" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><span aria-hidden="true" data-theme-icon>&#9728;</span><span class="theme-label">Light</span></button>
       </div>
     </header>
 
@@ -93,6 +99,11 @@
             </div>
             <a class="primary-button" href="market.html" id="openConnectedCharts" hidden>Open my charts</a>
           </div>
+          <aside class="connection-explainer" aria-labelledby="connectionDevices">
+            <h4 id="connectionDevices">Can I use Myfx with just my phone?</h4>
+            <p><strong>Yes, for the website.</strong> Sign in, review alerts, and <a href="market.html#crypto">open crypto charts</a> without setting up MetaTrader.</p>
+            <p><strong>To see your broker's charts in Myfx,</strong> run the desktop MT4 or MT5 app and the Myfx connector on a Windows PC or a Windows VPS (a computer you access remotely). The connector sends prices from MetaTrader to Myfx. Once it's running, you can watch those charts from your phone.</p>
+          </aside>
           <fieldset id="terminalChoices" class="terminal-choices">
             <legend>Which MetaTrader do you use?</legend>
             <label><input type="radio" name="terminal" value="MT5" checked /><span><strong>MetaTrader 5</strong><small id="statusMT5">Checking?</small></span></label>
@@ -100,6 +111,7 @@
           </fieldset>
 
           <div id="terminalGuide" hidden>
+            <p class="small">Follow these steps on the Windows computer running MetaTrader.</p>
             <div class="setup-step" id="mt5Setup">
               <ol>
                 <li>On your Windows trading PC, open <strong>MetaTrader 5</strong> and sign in to your demo account.</li>
