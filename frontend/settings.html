@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Settings</title>
-  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <link rel="stylesheet" href="styles.css?v=daylight-1" />
   <script src="navigation.js" defer></script>
   <script src="auth.js?v=4-recovery"></script>
   <style>
@@ -15,14 +15,14 @@
       margin-top: 24px;
     }
     .settings-card {
-      background: linear-gradient(155deg, #122137, #0f1b2b);
+      background: var(--panel);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 18px;
     }
     .field-row { display: grid; gap: 10px; margin-bottom: 12px; }
-    label { display: block; color: #9bb2cf; font-size: 0.75rem; margin-bottom: 6px; }
-    input, select { width: 100%; background: #081827; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    label { display: block; color: var(--muted); font-size: 0.75rem; margin-bottom: 6px; }
+    input, select { width: 100%; background: var(--panel-strong); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
     .button-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     .connection-card { grid-column: 1 / -1; }
     .connection-card h3, .connection-card h4 { margin: 0 0 8px; }
@@ -34,7 +34,7 @@
     .terminal-choices { border: 0; padding: 0; margin: 20px 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 660px; }
     .terminal-choices legend { margin-bottom: 8px; font-weight: 600; }
     .terminal-choices label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-    .terminal-choices label:has(input:checked) { border-color: var(--blue); background: #112137; }
+    .terminal-choices label:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); }
     .terminal-choices input[type="radio"] { width: auto; margin: 0; accent-color: var(--blue); }
     .terminal-choices small { display: block; color: var(--muted); margin-top: 3px; }
     .terminal-choices small[data-online="true"] { color: var(--green); }
@@ -46,7 +46,7 @@
     .connection-card .button-row { margin-top: 12px; }
     #connectionMessage { color: var(--muted); }
     .connection-card input, .connection-card select { margin-bottom: 8px; }
-    .connection-card .setup-step { margin-top: 14px; padding: 14px; background: #0b1727; border-radius: 10px; }
+    .connection-card .setup-step { margin-top: 14px; padding: 14px; background: var(--panel-strong); border-radius: 10px; }
     .connection-card .setup-step ul { padding-left: 20px; }
     .connection-card .setup-step li + li { margin-top: 6px; }
     @media (max-width: 760px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Control Center</title>
-  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <link rel="stylesheet" href="styles.css?v=daylight-1" />
   <script src="navigation.js" defer></script>
   <script src="auth.js?v=4-recovery"></script>
 </head>
@@ -33,94 +33,61 @@
       </div>
     </header>
 
-    <main class="content">
-      <header class="topbar">
+    <main class="content overview">
+      <section class="overview-hero" aria-labelledby="overviewHeading">
         <div>
-          <div class="eyebrow">Private trading control</div>
-          <h2>Overview</h2>
+          <h1 id="overviewHeading">Markets move.<br /><em>Stay in view.</em></h1>
+          <p>Follow forex, indices and crypto, review TradingView alerts, and manage MT5 demo orders in one workspace.</p>
+          <div class="overview-actions">
+            <a class="primary-button" href="market.html">Explore markets</a>
+            <a class="secondary-button" href="dashboard.html">Open dashboard</a>
+          </div>
         </div>
-      </header>
-
-      <section class="hero-card">
-        <div>
-          <div class="eyebrow">Operational flow</div>
-          <h3>TradingView alert → risk validation → MT5 demo execution</h3>
-          <p>
-            This system accepts alerts from TradingView, checks the symbol, stop-loss, reward/risk ratio,
-            duplicate IDs, daily limits and bridge readiness, then sends approved jobs to a Windows MT5 demo account.
-          </p>
-        </div>
-        <div class="hero-actions">
-          <a class="primary-button" href="signin.html">Sign in to dashboard</a>
-          <a class="secondary-button" href="settings.html">Settings</a>
-        </div>
+        <figure class="market-illustration">
+          <figcaption>Illustrative forex chart</figcaption>
+          <div class="illustration-grid" aria-hidden="true">
+            <span class="illustration-candle" style="--x:6%;--bottom:18%;--height:12%"></span>
+            <span class="illustration-candle down" style="--x:13%;--bottom:15%;--height:10%"></span>
+            <span class="illustration-candle" style="--x:20%;--bottom:23%;--height:15%"></span>
+            <span class="illustration-candle" style="--x:27%;--bottom:36%;--height:12%"></span>
+            <span class="illustration-candle down" style="--x:34%;--bottom:28%;--height:12%"></span>
+            <span class="illustration-candle down" style="--x:41%;--bottom:22%;--height:10%"></span>
+            <span class="illustration-candle" style="--x:48%;--bottom:30%;--height:17%"></span>
+            <span class="illustration-candle" style="--x:55%;--bottom:42%;--height:15%"></span>
+            <span class="illustration-candle down" style="--x:62%;--bottom:38%;--height:13%"></span>
+            <span class="illustration-candle" style="--x:69%;--bottom:47%;--height:22%"></span>
+            <span class="illustration-candle" style="--x:76%;--bottom:62%;--height:15%"></span>
+            <span class="illustration-candle down" style="--x:83%;--bottom:57%;--height:12%"></span>
+            <span class="illustration-candle" style="--x:90%;--bottom:64%;--height:18%"></span>
+          </div>
+        </figure>
       </section>
 
-      <section class="tile-grid">
-        <a href="dashboard.html" class="tile-card">
-          <span class="tile-tag green">Dashboard</span>
-          <h4>Live control room</h4>
-          <p>Mode selection, emergency stop, bridge status and account health.</p>
-        </a>
-
+      <section class="tile-grid" aria-label="Workspace">
         <a href="market.html" class="tile-card">
-          <span class="tile-tag blue">Market</span>
-          <h4>Price monitor</h4>
-          <p>View real broker candles after the Windows MT5 demo bridge connects.</p>
+          <h2>Market watch</h2>
+          <p>Browse broker instruments and follow forex, indices, stocks and crypto charts.</p>
         </a>
-
+        <a href="dashboard.html" class="tile-card">
+          <h2>Dashboard</h2>
+          <p>Check account equity, demo order status and open MT5 positions.</p>
+        </a>
         <a href="signals.html" class="tile-card">
-          <span class="tile-tag amber">Signals</span>
-          <h4>Signal history</h4>
-          <p>Review queue state, approvals, rejects and execution results.</p>
+          <h2>Signal history</h2>
+          <p>Review TradingView alerts, approvals and demo order results.</p>
         </a>
-
         <a href="testing.html" class="tile-card">
-          <span class="tile-tag amber">Testing</span>
-          <h4>Backtest & paper replay</h4>
-          <p>Evaluate uploaded candle history and TradingView signals without sending orders.</p>
+          <h2>Backtest &amp; paper replay</h2>
+          <p>Test your signals against historical candles.</p>
         </a>
-
         <a href="notifications.html" class="tile-card">
-          <span class="tile-tag blue">Activity</span>
-          <h4>Notifications</h4>
-          <p>Review signal, execution, connection, and risk events in one place.</p>
+          <h2>Notifications</h2>
+          <p>See signal, connection and risk events in one place.</p>
         </a>
-
-        <a href="settings.html" class="tile-card">
-          <span class="tile-tag red">Settings</span>
-          <h4>Risk & API</h4>
-          <p>Manage risk limits and user accounts after signing in.</p>
+        <a href="settings.html#metatrader" class="tile-card">
+          <h2>My MetaTrader</h2>
+          <p>Connect your own MT4 or MT5 demo terminal for broker charts.</p>
         </a>
-      </section>
-
-      <section class="info-grid">
-        <div class="info-card">
-          <h4>MT5 demo setup</h4>
-          <ul>
-            <li>Use a dedicated demo account only.</li>
-            <li>Keep login, password and server in a secure Windows machine.</li>
-            <li>Leave the terminal already open and logged in.</li>
-          </ul>
-        </div>
-
-        <div class="info-card">
-          <h4>Required values</h4>
-          <ul>
-            <li>API URL: this app's Render HTTPS address (localhost only for local testing)</li>
-            <li>Sign in with the administrator account created during first-time setup.</li>
-            <li>Bridge token: same value on API and bridge</li>
-          </ul>
-        </div>
-
-        <div class="info-card">
-          <h4>Recommended symbols</h4>
-          <ul>
-            <li>Use symbols exactly as your MT5 broker lists them.</li>
-            <li>Configure the allowlist in Settings.</li>
-            <li>Market charts require the bridge to be running.</li>
-          </ul>
-        </div>
       </section>
       <footer class="site-footer">
         <span>MT5 demo only</span>

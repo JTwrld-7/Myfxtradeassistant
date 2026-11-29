@@ -4,31 +4,31 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Signals</title>
-  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <link rel="stylesheet" href="styles.css?v=daylight-1" />
   <script src="navigation.js" defer></script>
   <script src="auth.js?v=4-recovery"></script>
   <style>
     .signal-table {
       margin-top: 22px;
-      background: linear-gradient(155deg, #122137, #0f1b2b);
+      background: var(--panel);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 18px;
     }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-    th { color: #8ea6c7; font-size: 0.7rem; text-transform: uppercase; }
+    th { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; }
     td { color: var(--text); }
     .alert-setup { scroll-margin-top: 18px; }
-    .alert-setup p { margin: 8px 0 12px; color: #b7c7dc; line-height: 1.5; }
-    .alert-setup label { display: grid; gap: 6px; color: #b7c7dc; font-size: .875rem; }
+    .alert-setup p { margin: 8px 0 12px; color: var(--muted); line-height: 1.5; }
+    .alert-setup label { display: grid; gap: 6px; color: var(--muted); font-size: .875rem; }
     .alert-setup :is(input, select, textarea) {
       width: 100%;
       min-width: 0;
       padding: 10px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: #081827;
+      background: var(--panel-strong);
       color: var(--text);
       font: inherit;
     }

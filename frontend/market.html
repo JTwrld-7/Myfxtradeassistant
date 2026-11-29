@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Market</title>
-  <link rel="stylesheet" href="styles.css?v=logo-54" />
+  <link rel="stylesheet" href="styles.css?v=daylight-1" />
   <script src="navigation.js" defer></script>
   <script src="auth.js?v=4-recovery"></script>
   <style>
@@ -14,7 +14,7 @@
       padding: 12px 16px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: radial-gradient(ellipse at top left, #142d47, #0d192a 70%);
+      background: linear-gradient(112deg, var(--panel), #edf4ff);
     }
     .connection-panel summary { cursor: pointer; color: var(--muted); font-size: .875rem; }
     .connection-panel[open] .connection-heading { margin-top: 14px; }
@@ -44,7 +44,7 @@
       padding: 12px;
       border: 1px solid var(--line);
       border-radius: 10px;
-      background: #0a1728;
+      background: var(--panel);
     }
     .connection-step strong { font-size: .9rem; }
     .connection-step small, .connection-summary { color: var(--muted); font-size: .78rem; }
@@ -70,12 +70,13 @@
       .connection-arrow { top: 100%; left: 50%; transform: translateX(-50%) rotate(90deg); }
     }
     .market-card {
-      background: #0b1625;
+      background: var(--panel);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       overflow: clip;
+      box-shadow: var(--shadow);
     }
-    .chart-stage { position: relative; background: #0b1524; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .chart-stage { position: relative; background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
     .chart-stage canvas {
       width: 100%;
       height: clamp(390px, 56vh, 620px);
@@ -88,26 +89,26 @@
     .inline-actions { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
     .inline-actions label { display: grid; gap: 4px; color: var(--muted); font-size: .85rem; }
     .inline-actions button { align-self: end; }
-    select { background: #101d2e; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+    select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
     .market-status { margin: 0 0 12px; color: var(--muted); font-size: .82rem; }
     .market-status[data-state="live"] { color: var(--green); }
     .market-status[data-state="waiting"] { color: var(--amber); }
     .market-status[data-state="offline"] { color: var(--red); }
     .market-quote, .candle-readout { display: flex; flex-wrap: wrap; gap: 9px 20px; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
-    .market-quote { padding: 14px 20px; }
+    .market-quote { padding: 14px 20px; background: var(--panel-strong); }
     .candle-readout { min-height: 2.5rem; padding: 10px 20px; border-top: 1px solid var(--line); }
     .market-quote strong, .candle-readout strong { color: var(--text); }
     .candle-readout time { min-width: 9em; }
     .market-workspace { display: grid; grid-template-columns: clamp(240px, 23vw, 320px) minmax(0, 1fr); }
-    .instrument-browser { background: #0f1b2c; padding: 20px; min-width: 0; border-right: 1px solid var(--line); }
-    .instrument-browser h3, .chart-heading { margin: 0 0 8px; font-size: 1.15rem; }
+    .instrument-browser { background: var(--panel-strong); padding: 20px; min-width: 0; border-right: 1px solid var(--line); }
+    .instrument-browser h3, .chart-heading { margin: 0 0 8px; font-size: 1.2rem; letter-spacing: -.03em; }
     .instrument-browser label { display: grid; gap: 5px; margin: 8px 0; color: var(--muted); font-size: .85rem; }
     .instrument-browser input, .instrument-browser select { width: 100%; }
-    .instrument-browser input { padding: 8px 10px; background: #101d2e; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+    .instrument-browser input { padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
     .symbol-list { height: clamp(295px, 47vh, 510px); overflow-y: auto; margin-top: 14px; scrollbar-gutter: stable; }
-    .symbol-row { width: 100%; display: grid; gap: 4px; padding: 10px 9px; text-align: left; border: 1px solid transparent; border-bottom-color: #1a2a40; border-radius: 6px; background: transparent; color: var(--text); }
-    .symbol-row:hover { background: #15253b; }
-    .symbol-row[aria-pressed="true"] { background: #182d49; border-color: #4775a8; }
+    .symbol-row { width: 100%; display: grid; gap: 4px; padding: 10px 9px; text-align: left; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 6px; background: transparent; color: var(--text); }
+    .symbol-row:hover { background: var(--blue-soft); }
+    .symbol-row[aria-pressed="true"] { background: var(--blue-soft); border-color: #b7c6fc; }
     .symbol-row strong { font-size: .87rem; letter-spacing: .025em; }
     .symbol-row small { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .symbol-folder { margin: 10px 8px 4px; color: var(--muted); font-size: .72rem; }
@@ -368,7 +369,7 @@
       }
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = '#0b1524';
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
 
       if (!bars.length) return;
@@ -386,7 +387,7 @@
 
       const gridRows = Math.max(3, Math.floor(plotH / 68));
       const gridColumns = Math.max(2, Math.floor(plotW / 135));
-      ctx.strokeStyle = '#1c2b40';
+      ctx.strokeStyle = '#e2eaf5';
       ctx.beginPath();
       for (let i = 0; i <= gridRows; i++) {
         const y = pad.top + (plotH / gridRows) * i;
@@ -400,7 +401,7 @@
       }
       ctx.stroke();
 
-      ctx.fillStyle = '#9bb0cb';
+      ctx.fillStyle = '#52637c';
       ctx.font = '11px Segoe UI';
       ctx.textAlign = 'right';
       for (let i = 0; i <= gridRows; i++) {
@@ -418,7 +419,7 @@
         const closeY = priceY(candle.close);
         const highY = priceY(candle.high);
         const lowY = priceY(candle.low);
-        const color = candle.close >= candle.open ? '#31d6a0' : '#ff637c';
+        const color = candle.close >= candle.open ? '#087960' : '#be3255';
 
         ctx.strokeStyle = color;
         ctx.beginPath();
@@ -432,7 +433,7 @@
 
       const latestClose = bars.at(-1).close;
       const latestY = priceY(latestClose);
-      ctx.strokeStyle = '#68a8ff';
+      ctx.strokeStyle = '#244de0';
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(pad.left, latestY);
@@ -440,15 +441,15 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#16395e';
+      ctx.fillStyle = '#244de0';
       ctx.fillRect(width - pad.right + 3, latestY - 9, pad.right - 8, 18);
-      ctx.fillStyle = '#eaf1fb';
+      ctx.fillStyle = '#ffffff';
       ctx.fillText(latestClose.toFixed(priceDigits), width - 8, latestY + 4, pad.right - 12);
 
       if (selected) {
         const cursorX = pad.left + (bars.indexOf(selected) + 0.5) * candleSlot;
         const cursorY = priceY(selected.close);
-        ctx.strokeStyle = '#94aeca';
+        ctx.strokeStyle = '#72839f';
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
         ctx.moveTo(cursorX, pad.top);
@@ -459,7 +460,7 @@
         ctx.setLineDash([]);
       }
 
-      ctx.fillStyle = '#9bb0cb';
+      ctx.fillStyle = '#52637c';
       const labelCount = Math.min(bars.length, width < 480 ? 2 : 5);
       for (let i = 0; i < labelCount; i++) {
         const ratio = labelCount === 1 ? 0 : i / (labelCount - 1);
