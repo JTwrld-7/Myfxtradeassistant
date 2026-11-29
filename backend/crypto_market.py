@@ -1,6 +1,7 @@
 """Read-only Coinbase Exchange market data for the dashboard."""
 
 import json
+from typing import Literal
 import socket
 import ssl
 from datetime import datetime, timezone
@@ -13,7 +14,7 @@ from urllib.error import URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 router = APIRouter(prefix="/api/v1/crypto")
 INTERVALS = {"M1": 60, "M5": 300, "M15": 900, "H1": 3600}
@@ -95,7 +96,7 @@ def chart(symbol: str = Query(pattern=r"^[A-Z0-9]{1,16}-[A-Z0-9]{1,16}$"), timef
     bars = exchange_data(f"{product}/candles?granularity={INTERVALS[timeframe]}", window)
     ticker = exchange_data(f"{product}/ticker", window)
     return {
-        "bid": ticker["bid"], "ask": ticker["ask"], "quote_at": ticker["time"],
+        "last_price": ticker.get("price"), "bid": ticker["bid"], "ask": ticker["ask"], "quote_at": ticker["time"],
         "observed_at": datetime.now(timezone.utc).isoformat(), "freshness_seconds": 0,
         "price_digits": min(12, len(str(ticker["bid"]).partition(".")[2])),
         "candles": [
@@ -104,3 +105,13 @@ def chart(symbol: str = Query(pattern=r"^[A-Z0-9]{1,16}-[A-Z0-9]{1,16}$"), timef
             for ts, low, high, opened, closed, *_ in sorted(bars)[-100:]
         ],
     }
+
+
+def public_market_preview(
+    response: Response, symbol: Literal["BTC-USD", "ETH-USD"] = "BTC-USD",
+    timeframe: Literal["M1", "M5", "H1"] = "M1",
+):
+    data = chart(symbol, timeframe)
+    data["candles"] = data["candles"][-48:]
+    response.headers["Cache-Control"] = "public, max-age=0, s-maxage=15, stale-while-revalidate=30"
+    return data

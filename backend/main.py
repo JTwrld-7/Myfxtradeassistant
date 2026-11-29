@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from dotenv import load_dotenv
 from fastapi.staticfiles import StaticFiles
 
-from crypto_market import router as crypto_router
+from crypto_market import public_market_preview, router as crypto_router
 from simulation_engine import run_simulation
 
 APP_DIR = Path(__file__).resolve().parent
@@ -1873,6 +1873,7 @@ def bridge_reconciliation(bridge_id: str = Query(min_length=3, max_length=80)):
     return {"jobs": [dict(r) for r in rows], "instruction": "Match the unique MyfxTA:<job_id> comment in broker order/deal history. Never retry an unresolved order."}
 
 
+app.get("/api/v1/market-preview")(public_market_preview)
 app.include_router(crypto_router, dependencies=[Depends(require_user)])
 if os.getenv("VERCEL") != "1":
     app.mount("/", StaticFiles(directory=str(APP_DIR.parent / "frontend"), html=True), name="frontend")

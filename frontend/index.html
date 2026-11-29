@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Control Center</title>
   <script src="theme.js?v=1"></script>
-  <link rel="stylesheet" href="styles.css?v=gold-1" />
+  <link rel="stylesheet" href="styles.css?v=market-preview-1" />
   <script src="navigation.js?v=2" defer></script>
+  <script src="refresh.js?v=1"></script>
+  <script src="market-preview.js?v=1" defer></script>
   <script src="auth.js?v=4-recovery"></script>
 </head>
 <body>
@@ -45,23 +47,18 @@
             <a class="secondary-button" href="dashboard.html">Open dashboard</a>
           </div>
         </div>
-        <figure class="market-illustration">
-          <figcaption>Illustrative forex chart</figcaption>
-          <div class="illustration-grid" aria-hidden="true">
-            <span class="illustration-candle" style="--x:6%;--bottom:18%;--height:12%"></span>
-            <span class="illustration-candle down" style="--x:13%;--bottom:15%;--height:10%"></span>
-            <span class="illustration-candle" style="--x:20%;--bottom:23%;--height:15%"></span>
-            <span class="illustration-candle" style="--x:27%;--bottom:36%;--height:12%"></span>
-            <span class="illustration-candle down" style="--x:34%;--bottom:28%;--height:12%"></span>
-            <span class="illustration-candle down" style="--x:41%;--bottom:22%;--height:10%"></span>
-            <span class="illustration-candle" style="--x:48%;--bottom:30%;--height:17%"></span>
-            <span class="illustration-candle" style="--x:55%;--bottom:42%;--height:15%"></span>
-            <span class="illustration-candle down" style="--x:62%;--bottom:38%;--height:13%"></span>
-            <span class="illustration-candle" style="--x:69%;--bottom:47%;--height:22%"></span>
-            <span class="illustration-candle" style="--x:76%;--bottom:62%;--height:15%"></span>
-            <span class="illustration-candle down" style="--x:83%;--bottom:57%;--height:12%"></span>
-            <span class="illustration-candle" style="--x:90%;--bottom:64%;--height:18%"></span>
+        <figure class="market-preview" id="marketPreview">
+          <figcaption class="preview-heading">
+            <div><strong id="previewPrice">?</strong><small>Coinbase Exchange ? Spot crypto</small></div>
+            <button class="secondary-button refresh-control" id="refreshPreview" type="button" aria-label="Refresh market preview" aria-busy="false"><span class="refresh-icon" aria-hidden="true">&#8635;</span></button>
+          </figcaption>
+          <div class="preview-controls">
+            <label>Pair <select id="previewPair"><option>BTC-USD</option><option>ETH-USD</option></select></label>
+            <label>Candle <select id="previewInterval"><option value="M1">1 minute</option><option value="M5">5 minutes</option><option value="H1">1 hour</option></select></label>
           </div>
+          <canvas id="previewCanvas" tabindex="0" aria-label="Price candlesticks. Use left and right arrow keys to inspect candles."></canvas>
+          <div id="previewReadout" class="preview-readout"></div>
+          <div id="previewStatus" class="preview-status" role="status">Loading exchange prices?</div>
         </figure>
       </section>
 
@@ -92,7 +89,6 @@
         </a>
       </section>
       <footer class="site-footer">
-        <span>MT5 demo only</span>
         <a href="signin.html">Sign in</a>
         <span class="footer-partner"><img src="jaet-logo.jpg" width="32" height="32" alt="" /><span>Powered by <strong>JAET</strong></span></span>
       </footer>
