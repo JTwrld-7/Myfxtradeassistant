@@ -114,7 +114,12 @@
     .symbol-row strong { font-size: .87rem; letter-spacing: .025em; }
     .symbol-row small { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .symbol-folder { margin: 10px 8px 4px; color: var(--muted); font-size: .72rem; }
+    .instrument-browser summary { cursor: pointer; color: var(--text); font-weight: 700; }
+    .mobile-market-actions { display: none; }
+    @media (min-width: 781px) { .instrument-browser summary { display: none; } }
     @media (max-width: 780px) {
+      .mobile-market-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+      .mobile-market-actions > * { min-height: 40px; }
       .market-workspace { grid-template-columns: minmax(0, 1fr); }
       .instrument-browser { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; }
       .symbol-list { height: 210px; }
@@ -192,9 +197,15 @@
         </div>
       </details>
 
+      <div class="mobile-market-actions">
+        <button class="secondary-button" type="button" id="openMobileCrypto">Browse crypto</button>
+        <a class="secondary-button" href="settings.html#metatrader">My broker setup</a>
+      </div>
       <div class="market-card">
         <div class="market-workspace">
         <section class="instrument-browser" aria-labelledby="instrumentHeading">
+          <details id="marketWatch" open>
+          <summary>Find a market</summary>
           <h3 id="instrumentHeading">Market Watch</h3>
           <label>Folder
             <select id="marketFolder">
@@ -206,6 +217,7 @@
           <div class="symbol-list" id="symbolList" role="group" aria-label="Instruments"></div>
           <p class="small" id="catalogStatus" role="status">Loading instruments…</p>
           <button class="secondary-button" id="moreSymbols" type="button" hidden>Show more</button>
+          </details>
         </section>
         <section class="chart-workspace" aria-labelledby="chartHeading">
         <div class="chart-toolbar">
@@ -263,6 +275,10 @@
     const chartRange = document.getElementById('chartRange');
     const chartEmpty = document.getElementById('chartEmpty');
     const marketFolder = document.getElementById('marketFolder');
+    const marketWatch = document.getElementById('marketWatch');
+    const narrowScreen = matchMedia('(max-width: 780px)');
+    marketWatch.open = !narrowScreen.matches;
+    narrowScreen.addEventListener('change', () => { marketWatch.open = !narrowScreen.matches; });
     const symbolSearch = document.getElementById('symbolSearch');
     const moreSymbols = document.getElementById('moreSymbols');
     const timeframeSelect = document.getElementById('timeframeSelect');
@@ -531,7 +547,7 @@
     }
 
     async function loadCrypto() {
-      if (instruments.some((row) => row.category === 'Crypto')) return;
+      if (instruments.some((row) => row.source === 'Coinbase')) return;
       document.getElementById('catalogStatus').textContent = 'Connecting to Coinbase Exchange…';
       cryptoLoad ??= MyfxAuth.api('/api/v1/crypto/symbols').then((products) => {
         instruments.push(...products.map((row) => ({ ...row, category: 'Crypto', source: 'Coinbase' })));
@@ -539,19 +555,23 @@
       await cryptoLoad;
     }
 
-    async function loadSymbols() {
+    async function loadSymbols(openDefault = false) {
       try {
         const [catalog, connection] = await Promise.all([
           MyfxAuth.api('/api/v1/market/symbols'), MyfxAuth.api('/api/v1/me/connections')
         ]);
         const platform = connection.platform || connection.legacy?.platform || 'MetaTrader';
         const online = connection.platform ? connection.terminals[connection.platform].online : connection.legacy?.online;
+        if (openDefault && narrowScreen.matches && location.hash !== '#broker'
+            && !online && marketFolder.value === 'Forex' && !currentSymbol) {
+          showPublicCrypto();
+        }
         const symbols = catalog.length || !connection.legacy?.online ? catalog : (await MyfxAuth.api('/api/v1/risk')).allowed_symbols.map(
           (symbol) => ({ symbol, folder: symbol.startsWith('XAU') ? 'Metals' : 'Forex', description: '' }));
         instruments = [...symbols.map((row) => ({
           ...row, folder: row.folder || 'Uncategorized', category: folderFor(row.folder), source: platform
         })), ...instruments.filter((row) => row.source === 'Coinbase')];
-        if (!currentSymbol || (currentSource !== 'Coinbase' && !symbols.some((row) => row.symbol === currentSymbol && currentSource === platform))) {
+        if ((!currentSymbol && marketFolder.value !== 'Crypto') || (currentSymbol && currentSource !== 'Coinbase' && !symbols.some((row) => row.symbol === currentSymbol && currentSource === platform))) {
           currentSymbol = '';
           currentSource = platform;
           const first = instruments.find((row) => row.category === marketFolder.value && row.symbol === 'EURUSD')
@@ -571,6 +591,8 @@
         renderSymbols();
       } catch (error) {
         document.getElementById('catalogStatus').textContent = `Could not load instruments. ${error.message}`;
+        if (openDefault && narrowScreen.matches && location.hash !== '#broker'
+            && marketFolder.value === 'Forex' && !currentSymbol) showPublicCrypto();
       }
     }
 
@@ -649,6 +671,7 @@
       symbolList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
       row.setAttribute('aria-pressed', 'true');
       selectSymbol(row.dataset.symbol, row.dataset.source);
+      if (narrowScreen.matches) marketWatch.open = false;
     });
     chartRange.addEventListener('change', drawChart);
 
@@ -698,6 +721,14 @@
         if (marketFolder.value === 'Crypto') document.getElementById('catalogStatus').textContent = error.message;
       }
     }
+    function showPublicCrypto() {
+      marketFolder.value = 'Crypto';
+      symbolSearch.value = '';
+      visibleSymbols = 80;
+      openCryptoFolder();
+    }
+
+    document.getElementById('openMobileCrypto').addEventListener('click', showPublicCrypto);
     marketFolder.addEventListener('change', () => {
       visibleSymbols = 80;
       symbolSearch.value = '';
@@ -732,12 +763,9 @@
     new ResizeObserver(drawChart).observe(canvas);
     window.addEventListener('myfx-theme-change', drawChart);
     window.addEventListener('myfx-auth-ready', () => {
-      if (location.hash === '#crypto') {
-        marketFolder.value = 'Crypto';
-        openCryptoFolder().then(loadSymbols);
-      } else {
-        loadSymbols();
-      }
+      if (narrowScreen.matches) chartRange.value = '30';
+      if (location.hash === '#crypto') showPublicCrypto();
+      loadSymbols(true);
       refreshConnection();
       setInterval(refreshChart, 5000);
       setInterval(refreshConnection, 15000);
