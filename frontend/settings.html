@@ -31,7 +31,20 @@
     .connection-card .connection-top p[data-connected="true"] { color: var(--green); }
     .connection-card details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
     .connection-card summary { cursor: pointer; color: var(--blue); }
-    .connection-card form, .connection-card .setup-step { max-width: 640px; }
+    .terminal-choices { border: 0; padding: 0; margin: 20px 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 660px; }
+    .terminal-choices legend { margin-bottom: 8px; font-weight: 600; }
+    .terminal-choices label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+    .terminal-choices label:has(input:checked) { border-color: var(--blue); background: #112137; }
+    .terminal-choices input[type="radio"] { width: auto; margin: 0; accent-color: var(--blue); }
+    .terminal-choices small { display: block; color: var(--muted); margin-top: 3px; }
+    .terminal-choices small[data-online="true"] { color: var(--green); }
+    .connection-card .setup-step { max-width: 660px; }
+    .connection-card .setup-step ol { margin: 0; padding-left: 22px; }
+    .connection-card .setup-step li + li { margin-top: 14px; }
+    .connection-card .copy-row { display: flex; gap: 8px; align-items: stretch; }
+    .connection-card .copy-row input { min-width: 0; margin: 0; }
+    .connection-card .button-row { margin-top: 12px; }
+    #connectionMessage { color: var(--muted); }
     .connection-card input, .connection-card select { margin-bottom: 8px; }
     .connection-card .setup-step { margin-top: 14px; padding: 14px; background: #0b1727; border-radius: 10px; }
     .connection-card .setup-step ul { padding-left: 20px; }
@@ -72,68 +85,67 @@
       </div>
 
       <div class="settings-grid">
-        <section class="settings-card connection-card" data-admin-only aria-labelledby="connectionHeading">
+        <section id="metatrader" class="settings-card connection-card" aria-labelledby="connectionHeading">
           <div class="connection-top">
             <div>
-              <h3 id="connectionHeading">MetaTrader connection</h3>
-              <p id="terminalStatus" role="status">Checking your connection…</p>
+              <h3 id="connectionHeading">My MetaTrader</h3>
+              <p>Connect your demo terminal to see your broker's charts in Myfx.</p>
             </div>
-            <div class="button-row">
-              <button class="primary-button" type="button" id="startLocalMt5" hidden>Start connection</button>
-              <a class="primary-button" href="market.html" id="openConnectedCharts" hidden>Open charts</a>
-            </div>
+            <a class="primary-button" href="market.html" id="openConnectedCharts" hidden>Open my charts</a>
           </div>
-          <details id="connectionSetup">
-          <summary>Connect or switch a terminal</summary>
-          <form id="connectionForm">
-            <label for="bridgePlatform" style="margin-top:12px;">Which app is on your trading PC?</label>
-            <select id="bridgePlatform"><option value="MT5">MetaTrader 5</option><option value="MT4">MetaTrader 4</option></select>
-          </form>
-          <p id="chosenTerminalStatus" class="small"></p>
-          <div class="setup-step" id="mt4Setup" hidden>
-            <h4>Connect MT4 for charts</h4>
-            <p>Open MT4 and sign in to your demo account. Then download the Myfx connector.</p>
-            <a class="primary-button" href="MyfxMT4Bridge.mq4" download>Download MT4 connector</a>
-            <details>
-            <summary>Install the connector and enter its settings</summary>
-            <ul>
-              <li>In MT4, choose <strong>File → Open Data Folder</strong>. Put the download in <strong>MQL4 → Experts</strong> and compile it in MetaEditor.</li>
-              <li id="mt4LocalStep">On the dashboard PC, start <strong>OPEN-MT4-CONNECTION.bat</strong> if the local listener is offline.</li>
-              <li>In MT4, open <strong>Tools → Options → Expert Advisors</strong>. Add the address below under <strong>Allow WebRequest for listed URL</strong>.</li>
-              <li>Add the Myfx connector to any open chart. Paste the address and the connection code below into its <strong>Inputs</strong>. Use your broker’s server offset for <strong>BrokerUtcOffsetMinutes</strong>. For example, UTC+2 is 120 minutes.</li>
-            </ul>
-            <label for="mt4ServerUrl">Server address</label>
-            <input id="mt4ServerUrl" readonly />
-            <div class="button-row">
-              <button class="secondary-button" type="button" id="mt4KeyButton">Create connection code</button>
+          <fieldset id="terminalChoices" class="terminal-choices">
+            <legend>Which MetaTrader do you use?</legend>
+            <label><input type="radio" name="terminal" value="MT5" checked /><span><strong>MetaTrader 5</strong><small id="statusMT5">Checking?</small></span></label>
+            <label><input type="radio" name="terminal" value="MT4" /><span><strong>MetaTrader 4</strong><small id="statusMT4">Checking?</small></span></label>
+          </fieldset>
+
+          <div id="terminalGuide" hidden>
+            <div class="setup-step" id="mt5Setup">
+              <ol>
+                <li>On your Windows trading PC, open <strong>MetaTrader 5</strong> and sign in to your demo account.</li>
+                <li>
+                  <button class="primary-button" type="button" id="downloadMt5">Download my MT5 connector</button>
+                  <p class="small">This download is linked to your Myfx account. Keep it private.</p>
+                </li>
+                <li>Extract the ZIP, then double-click <strong>Start Myfx MT5.cmd</strong>. Keep that window and MetaTrader open.</li>
+              </ol>
             </div>
-            <div id="mt4KeyRow" hidden>
-              <label for="mt4Key">Code for the MT4 ConnectionKey field</label>
-              <input id="mt4Key" readonly autocomplete="off" spellcheck="false" />
+            <div class="setup-step" id="mt4Setup" hidden>
+              <ol>
+                <li>Open <strong>MetaTrader 4</strong> and sign in to your demo account.</li>
+                <li>
+                  <a class="primary-button" href="MyfxMT4Bridge.mq4" download>Download MT4 connector</a>
+                  <p>In MT4, open <strong>File ? Open Data Folder</strong>, place the file in <strong>MQL4 ? Experts</strong>, then open it in MetaEditor and click <strong>Compile</strong>.</p>
+                </li>
+                <li>
+                  In MT4, go to <strong>Tools ? Options ? Expert Advisors</strong>, enable <strong>Allow WebRequest for listed URL</strong>, and add this address.
+                  <label for="mt4ServerUrl">Myfx website address</label>
+                  <div class="copy-row"><input id="mt4ServerUrl" readonly /><button class="secondary-button" type="button" data-copy="mt4ServerUrl">Copy</button></div>
+                  <p id="mt4LocalStep" hidden>Run <strong>OPEN-MT4-CONNECTION.bat</strong> on this PC to make that address available.</p>
+                </li>
+                <li>
+                  Drag <strong>MyfxMT4Bridge</strong> from the MT4 Navigator onto one chart. In <strong>Inputs</strong>, paste the address into <strong>ServerUrl</strong> and your private code into <strong>ConnectionKey</strong>.
+                  <div class="button-row"><button class="secondary-button" type="button" id="mt4KeyButton">Create my MT4 code</button></div>
+                  <div id="mt4KeyRow" hidden>
+                    <label for="mt4Key">My MT4 connection code</label>
+                    <div class="copy-row"><input id="mt4Key" readonly autocomplete="off" spellcheck="false" /><button class="secondary-button" type="button" data-copy="mt4Key">Copy</button></div>
+                  </div>
+                  <details><summary>Chart time and connection help</summary><p>Allow the connector to run on that chart and keep MT4 open. Set <strong>BrokerUtcOffsetMinutes</strong> to your broker's server offset, for example 120 for UTC+2. Look in the MT4 <strong>Experts</strong> tab if the connection is waiting.</p></details>
+                </li>
+              </ol>
             </div>
-            </details>
-          </div>
-          <div class="setup-step" id="mt5Setup" hidden>
-            <h4>Connect MT5 for charts and demo orders</h4>
-            <p id="mt5NextStep">Open MT5 and sign in to your demo account.</p>
-            <details>
-            <summary>Set up the connector on a new Windows PC</summary>
-            <p>Run <strong>backend/setup_bridge_windows.ps1</strong>. Get the MT5 connection code from the dashboard administrator and use it to download the settings.</p>
-            <form id="mt5ConfigForm">
-              <label for="mt5ServerUrl">Dashboard server address</label>
-              <input id="mt5ServerUrl" type="url" required />
-              <label for="mt5Token">MT5 connection code</label>
-              <input id="mt5Token" type="password" required autocomplete="off" />
-              <button class="secondary-button" type="submit">Download MT5 settings</button>
-            </form>
-            <p>Save the download as <strong>backend/.env.bridge</strong>, then run <strong>backend/run_bridge_windows.ps1</strong>.</p>
-            </details>
+            <details id="showTerminalSetup" hidden><summary>Show setup steps</summary></details>
           </div>
           <div class="button-row">
             <button class="secondary-button" type="button" id="refreshTerminalStatus">Check connection</button>
-            <button class="primary-button" type="submit" form="connectionForm" id="useTerminal" hidden>Use this terminal</button>
+            <button class="primary-button" type="button" id="useTerminal" hidden>Use for my charts</button>
+            <button class="secondary-button" type="button" id="disconnectTerminal" hidden>Disconnect</button>
           </div>
-          <p id="connectionMessage" role="status"></p>
+          <p id="connectionMessage" role="status">Checking your connection?</p>
+          <details id="localOrderSetup" hidden>
+            <summary>Local MT5 demo orders</summary>
+            <p>The Windows execution connector can place demo orders from the local app. Personal connectors send chart prices.</p>
+            <button class="secondary-button" type="button" id="startLocalMt5">Start local MT5 connector</button>
           </details>
         </section>
         <div class="settings-card" data-admin-only>
@@ -214,8 +226,6 @@
       </div>
       <p id="settingsStatus" role="status" style="color:var(--muted);"></p>
       <div class="info-card" style="margin-top:18px;">
-        <h4>Connect an MT5 demo bridge</h4>
-        <p>On your Windows MT5 computer, install the bridge requirements, configure <code>backend/.env.bridge</code> with the same bridge token as the API, select your broker's exact symbols above, then run <code>python bridge_agent.py</code>. Use a demo account only; never paste broker passwords into this website.</p>
         <p>See <a href="../README.md" style="color:var(--blue);">the setup guide</a> for the full PowerShell commands.</p>
       </div>
       <footer class="site-footer">
@@ -359,124 +369,183 @@
       }
     });
 
-    const platformChoice = document.getElementById('bridgePlatform');
     const connectionMessage = document.getElementById('connectionMessage');
-    const mt4KeyButton = document.getElementById('mt4KeyButton');
-    const startMt5Button = document.getElementById('startLocalMt5');
-    let hasMt4Key = false;
+    const platformChoices = document.getElementById('terminalChoices');
+    const guide = document.getElementById('terminalGuide');
+    const mt4Key = document.getElementById('mt4Key');
+    const mt5Button = document.getElementById('downloadMt5');
+    const mt4Button = document.getElementById('mt4KeyButton');
+    const setupDetails = document.getElementById('showTerminalSetup');
     let connectionState;
-    document.getElementById('mt4ServerUrl').value = location.protocol === 'https:' ? location.origin : 'http://127.0.0.1';
-    document.getElementById('mt4LocalStep').hidden = location.protocol === 'https:';
-    document.getElementById('mt5ServerUrl').value = location.origin;
+    let connectionBusy = false;
+    let updatingConnection = false;
+    const isHosted = location.protocol === 'https:';
+    document.getElementById('mt4ServerUrl').value = isHosted ? location.origin : 'http://127.0.0.1';
+    document.getElementById('mt4LocalStep').hidden = isHosted;
 
-    function showConnectionSetup() {
-      const platform = platformChoice.value;
-      const online = Boolean(connectionState?.terminals[platform]?.online);
-      const selected = connectionState?.platform === platform;
-      startMt5Button.hidden = platform !== 'MT5' || online || !connectionState?.can_start_local_mt5;
-      document.getElementById('mt4Setup').hidden = platform !== 'MT4' || online;
-      document.getElementById('mt5Setup').hidden = platform !== 'MT5' || online;
-      document.getElementById('useTerminal').hidden = !online || selected;
-      document.getElementById('chosenTerminalStatus').textContent = online
-        ? (selected ? `${platform} is already in use.` : `${platform} is ready. Choose Use this terminal to switch.`)
-        : `${platform} is offline. Follow the setup below, then check the connection.`;
-      document.getElementById('mt5NextStep').textContent = connectionState?.can_start_local_mt5
-        ? 'Click Start connection. If MT5 asks you to sign in, choose your demo account.'
-        : 'Open MT5 and sign in to your demo account on the Windows PC, then start its Myfx connector.';
+    const chosenPlatform = () => platformChoices.querySelector('input:checked').value;
+    const message = (value) => { connectionMessage.textContent = value; };
+
+    function renderConnection() {
+      const platform = chosenPlatform();
+      const terminal = connectionState.terminals[platform];
+      for (const [name, data] of Object.entries(connectionState.terminals)) {
+        const badge = document.getElementById('status' + name);
+        badge.textContent = data.online ? (connectionState.platform === name ? 'Connected ? In use' : 'Connected')
+          : data.demo_required ? 'Demo login needed' : data.paired ? 'Waiting for terminal' : 'Not connected';
+        badge.dataset.online = data.online;
+      }
+      for (const name of ['MT4', 'MT5']) {
+        document.getElementById(name.toLowerCase() + 'Setup').hidden = name !== platform;
+      }
+      const setup = document.getElementById(platform.toLowerCase() + 'Setup');
+      setupDetails.hidden = !terminal.online;
+      (terminal.online ? setupDetails : guide).append(setup);
+      guide.hidden = false;
+      document.getElementById('disconnectTerminal').hidden = !terminal.paired;
+      document.getElementById('useTerminal').hidden = !terminal.online || connectionState.platform === platform;
+      const active = connectionState.platform && connectionState.terminals[connectionState.platform].online;
+      document.getElementById('openConnectedCharts').hidden = !active && !connectionState.legacy?.online;
+      mt5Button.textContent = terminal.paired && platform === 'MT5' ? 'Replace my MT5 connector' : 'Download my MT5 connector';
+      mt4Button.textContent = terminal.paired && platform === 'MT4' ? 'Replace my MT4 code' : 'Create my MT4 code';
     }
 
-    async function refreshTerminalStatus(resetChoice = false) {
-      try {
-        const data = await request('/api/v1/connections');
-        connectionState = data;
-        if (resetChoice) platformChoice.value = data.platform;
-        hasMt4Key = data.mt4_key_created;
-        mt4KeyButton.textContent = hasMt4Key ? 'Replace connection code' : 'Create connection code';
-        const online = data.terminals[data.platform].online;
-        const terminalStatus = document.getElementById('terminalStatus');
-        terminalStatus.textContent = online ? `${data.platform} connected` : `${data.platform} offline`;
-        terminalStatus.dataset.connected = online;
-        document.getElementById('openConnectedCharts').hidden = !online;
-        if (resetChoice && !online) document.getElementById('connectionSetup').open = true;
-        showConnectionSetup();
-      } catch (error) {
-        connectionMessage.textContent = error.message;
+    function explainConnection() {
+      const platform = chosenPlatform();
+      const terminal = connectionState.terminals[platform];
+      if (terminal.online) {
+        message(connectionState.platform === platform
+          ? `${platform} is connected. Open My Charts to view your broker feed.`
+          : `${platform} is connected. Choose Use for my charts to switch.`);
+      } else if (terminal.demo_required) {
+        message(`Open ${platform}, switch to a demo account, and keep your connector running.`);
+      } else if (terminal.paired) {
+        message(`Waiting for ${platform}. Keep your demo terminal and connector running.`);
+      } else {
+        message(`Follow the steps for ${platform} to connect your terminal.`);
       }
     }
 
-    platformChoice.addEventListener('change', () => {
-      connectionMessage.textContent = '';
-      showConnectionSetup();
-    });
-    document.getElementById('refreshTerminalStatus').addEventListener('click', () => refreshTerminalStatus());
-    startMt5Button.addEventListener('click', async () => {
-      startMt5Button.disabled = true;
-      startMt5Button.textContent = 'Connecting…';
+    async function loadConnections(initial = false) {
+      if (updatingConnection) return;
+      updatingConnection = true;
       try {
-        await request('/api/v1/connections/mt5/start', { method: 'POST' });
-        connectionMessage.textContent = 'Connecting to MT5…';
-        for (let attempt = 0; attempt < 15; attempt++) {
-          await refreshTerminalStatus();
-          if (connectionState?.terminals.MT5.online) {
-            connectionMessage.textContent = 'MT5 is connected. Open charts to see broker prices.';
-            return;
-          }
-          await new Promise((resolve) => setTimeout(resolve, 2000));
+        const previous = connectionState?.terminals[chosenPlatform()];
+        connectionState = await request('/api/v1/me/connections', { cache: 'no-store' });
+        if (initial && connectionState.platform) {
+          platformChoices.querySelector(`input[value="${connectionState.platform}"]`).checked = true;
         }
-        connectionMessage.textContent = 'Waiting for MT5. Open it, sign in to your demo account, then click Check connection.';
-      } catch (error) {
-        connectionMessage.textContent = error.message;
+        renderConnection();
+        const current = connectionState.terminals[chosenPlatform()];
+        if (initial || !previous || current.online !== previous.online || current.demo_required !== previous.demo_required) {
+          explainConnection();
+        }
       } finally {
-        startMt5Button.disabled = false;
-        startMt5Button.textContent = 'Start connection';
+        updatingConnection = false;
       }
-    });
-    document.getElementById('connectionForm').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (!connectionState?.terminals[platformChoice.value]?.online) return;
+    }
+
+    async function runConnectionAction(button, action) {
+      if (connectionBusy) return;
+      connectionBusy = true;
+      button.disabled = true;
       try {
-        await request('/api/v1/connections', { method: 'PUT', body: JSON.stringify({ platform: platformChoice.value }) });
-        connectionMessage.textContent = `${platformChoice.value} selected.`;
-        await refreshTerminalStatus(true);
-        if (connectionState?.terminals[platformChoice.value]?.online) document.getElementById('connectionSetup').open = false;
+        await action();
       } catch (error) {
-        connectionMessage.textContent = error.message;
+        message(error.message);
+      } finally {
+        button.disabled = false;
+        connectionBusy = false;
+      }
+    }
+
+    platformChoices.addEventListener('change', () => {
+      setupDetails.open = false;
+      if (connectionState) {
+        renderConnection();
+        explainConnection();
       }
     });
-    mt4KeyButton.addEventListener('click', async () => {
-      if (hasMt4Key && !confirm('Replace the MT4 connection code? Paste the new code into MT4 to reconnect.')) return;
-      try {
-        const data = await request('/api/v1/connections/mt4/key', { method: 'POST' });
-        document.getElementById('mt4Key').value = data.key;
-        document.getElementById('mt4KeyRow').hidden = false;
-        connectionMessage.textContent = 'Copy the code into the MT4 connector’s ConnectionKey field.';
-        await refreshTerminalStatus();
-      } catch (error) {
-        connectionMessage.textContent = error.message;
+
+    document.getElementById('refreshTerminalStatus').addEventListener('click', (event) =>
+      runConnectionAction(event.currentTarget, async () => {
+        await loadConnections();
+        if (connectionState) explainConnection();
+      }));
+
+    document.getElementById('useTerminal').addEventListener('click', (event) =>
+      runConnectionAction(event.currentTarget, async () => {
+        await request('/api/v1/me/connections', { method: 'PUT', body: JSON.stringify({ platform: chosenPlatform() }) });
+        await loadConnections();
+        explainConnection();
+      }));
+
+    document.getElementById('disconnectTerminal').addEventListener('click', (event) =>
+      runConnectionAction(event.currentTarget, async () => {
+        const platform = chosenPlatform();
+        if (!confirm(`Disconnect your ${platform} terminal and revoke its connection?`)) return;
+        await request(`/api/v1/me/connections/${platform}`, { method: 'DELETE' });
+        if (platform === 'MT4') {
+          mt4Key.value = '';
+          document.getElementById('mt4KeyRow').hidden = true;
+        }
+        await loadConnections();
+        explainConnection();
+      }));
+
+    mt4Button.addEventListener('click', () => runConnectionAction(mt4Button, async () => {
+      if (connectionState.terminals.MT4.paired && !confirm('Replace your old MT4 code?')) return;
+      const { key } = await request('/api/v1/me/connections/MT4/key', { method: 'POST' });
+      mt4Key.value = key;
+      document.getElementById('mt4KeyRow').hidden = false;
+      await loadConnections();
+      message('Copy your new code into ConnectionKey in MT4.');
+    }));
+
+    mt5Button.addEventListener('click', () => runConnectionAction(mt5Button, async () => {
+      if (connectionState.terminals.MT5.paired && !confirm('Replace your old MT5 connector?')) return;
+      const response = await fetch('/api/v1/me/connections/MT5/download', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + MyfxAuth.token() }
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || 'Could not download your MT5 connector. Try again.');
       }
-    });
-    document.getElementById('mt5ConfigForm').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const url = new URL(document.getElementById('mt5ServerUrl').value);
-      const token = document.getElementById('mt5Token').value.trim();
-      if (!/^[A-Za-z0-9._~-]+$/.test(token) || url.username || url.password ||
-          (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)))) {
-        connectionMessage.textContent = 'Enter a valid bridge token and use HTTPS for a hosted dashboard.';
-        return;
-      }
-      const blob = new Blob([`MYFX_API_URL=${url.origin}\nBRIDGE_API_TOKEN=${token}\n`], { type: 'text/plain' });
-      const href = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
-      link.href = href;
-      link.download = '.env.bridge';
+      link.href = url;
+      link.download = 'Myfx-MT5-Connector.zip';
       link.click();
-      setTimeout(() => URL.revokeObjectURL(href), 1000);
-      document.getElementById('mt5Token').value = '';
-      connectionMessage.textContent = 'Save the file in the backend folder on the MT5 PC.';
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      await loadConnections();
+      message('Extract the ZIP and open Start Myfx MT5.cmd on your trading PC.');
+    }));
+
+    guide.addEventListener('click', async (event) => {
+      const target = event.target.closest('[data-copy]');
+      if (!target) return;
+      const input = document.getElementById(target.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(input.value);
+        message('Copied.');
+      } catch {
+        input.select();
+        message('Press Ctrl+C to copy the selected text.');
+      }
     });
+
+    document.getElementById('startLocalMt5').addEventListener('click', (event) =>
+      runConnectionAction(event.currentTarget, async () => {
+        await request('/api/v1/connections/mt5/start', { method: 'POST' });
+        message('Local MT5 connector started.');
+      }));
 
     window.addEventListener('myfx-auth-ready', () => {
-      if (MyfxAuth.isAdmin()) refreshTerminalStatus(true);
+      document.getElementById('localOrderSetup').hidden = isHosted || !MyfxAuth.isAdmin();
+      loadConnections(true).catch((error) => message(error.message));
+      setInterval(() => {
+        if (!document.hidden && !connectionBusy) loadConnections().catch(() => {});
+      }, 8000);
       loadRisk().catch((error) => {
         status.textContent = `Could not load risk settings: ${error.message}`;
         status.style.color = 'var(--red)';

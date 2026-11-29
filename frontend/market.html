@@ -154,6 +154,7 @@
         <summary>Broker and alert connections</summary>
         <div class="connection-heading">
           <h3 id="connectionHeading">How alerts and prices travel</h3>
+          <a href="settings.html#metatrader">Connect my MetaTrader</a>
           <a href="signals.html#tradingview-setup">Set up TradingView alerts</a>
         </div>
         <ol class="connection-steps" role="list">
@@ -170,14 +171,14 @@
             <span class="connection-arrow" aria-hidden="true">↔</span>
           </li>
           <li class="connection-step">
-            <strong>Windows bridge</strong>
-            <small>Relays prices and demo orders</small>
+            <strong>My MetaTrader connector</strong>
+            <small>Brings your broker prices into Myfx</small>
             <span class="connection-state" id="bridgeState">Checking</span>
             <span class="connection-arrow" aria-hidden="true">↔</span>
           </li>
           <li class="connection-step">
             <strong id="brokerTerminalName">MetaTrader</strong>
-            <small>Broker quotes and fills</small>
+            <small>Your broker quotes</small>
             <span class="connection-state" id="brokerState">Checking</span>
           </li>
         </ol>
@@ -303,9 +304,10 @@
       if (checkingConnection) return;
       checkingConnection = true;
       try {
-        const [dashboardResult, readinessResult] = await Promise.allSettled([
+        const [dashboardResult, readinessResult, connectionResult] = await Promise.allSettled([
           MyfxAuth.api('/api/v1/dashboard', { cache: 'no-store' }),
           MyfxAuth.api('/api/v1/readiness', { cache: 'no-store' }),
+          MyfxAuth.api('/api/v1/me/connections', { cache: 'no-store' }),
         ]);
         const dashboard = dashboardResult.value;
         if (!dashboard) {
@@ -322,12 +324,16 @@
         else if (!dashboard.tradingview_alerts_enabled) setConnectionState('tradingViewState', 'Setup needed', 'waiting');
         else setConnectionState('tradingViewState', 'Webhook configured', 'online');
 
-        const bridgeOnline = Boolean(dashboard.bridge?.online);
-        document.getElementById('brokerTerminalName').textContent = dashboard.bridge_platform === 'MT4' ? 'MetaTrader 4' : 'MetaTrader 5';
-        const demoConnected = bridgeOnline && dashboard.bridge.account_trade_mode === 'DEMO';
+        const connection = connectionResult.value;
+        const terminal = connection?.platform;
+        const bridge = terminal ? connection.terminals[terminal] : connection?.legacy;
+        const online = Boolean(bridge?.online);
+        const platform = terminal || connection?.legacy?.platform;
+        document.getElementById('brokerTerminalName').textContent = platform === 'MT4' ? 'MetaTrader 4'
+          : platform === 'MT5' ? 'MetaTrader 5' : 'MetaTrader';
         setConnectionState('systemState', 'Online', 'online');
-        setConnectionState('bridgeState', bridgeOnline ? 'Connected' : 'No current feed', bridgeOnline ? 'online' : 'offline');
-        setConnectionState('brokerState', demoConnected ? 'Demo connected' : bridgeOnline ? 'Demo login needed' : 'Waiting for bridge', demoConnected ? 'online' : 'waiting');
+        setConnectionState('bridgeState', online ? 'Connected' : bridge?.paired ? 'Waiting for terminal' : 'Setup needed', online ? 'online' : 'waiting');
+        setConnectionState('brokerState', online ? 'Demo connected' : bridge?.demo_required ? 'Demo login needed' : 'Waiting for connector', online ? 'online' : 'waiting');
 
         const receivedAt = Date.parse(dashboard.signals?.[0]?.received_at);
         document.getElementById('lastSignal').textContent = Number.isFinite(receivedAt)
@@ -530,15 +536,16 @@
     async function loadSymbols() {
       try {
         const [catalog, connection] = await Promise.all([
-          MyfxAuth.api('/api/v1/market/symbols'), MyfxAuth.api('/api/v1/connections')
+          MyfxAuth.api('/api/v1/market/symbols'), MyfxAuth.api('/api/v1/me/connections')
         ]);
-        const platform = connection.platform;
-        const symbols = catalog.length || platform === 'MT4' ? catalog : (await MyfxAuth.api('/api/v1/risk')).allowed_symbols.map(
+        const platform = connection.platform || connection.legacy?.platform || 'MetaTrader';
+        const online = connection.platform ? connection.terminals[connection.platform].online : connection.legacy?.online;
+        const symbols = catalog.length || !connection.legacy?.online ? catalog : (await MyfxAuth.api('/api/v1/risk')).allowed_symbols.map(
           (symbol) => ({ symbol, folder: symbol.startsWith('XAU') ? 'Metals' : 'Forex', description: '' }));
         instruments = [...symbols.map((row) => ({
           ...row, folder: row.folder || 'Uncategorized', category: folderFor(row.folder), source: platform
         })), ...instruments.filter((row) => row.source === 'Coinbase')];
-        if (!currentSymbol || (currentSource !== 'Coinbase' && currentSource !== platform)) {
+        if (!currentSymbol || (currentSource !== 'Coinbase' && !symbols.some((row) => row.symbol === currentSymbol && currentSource === platform))) {
           currentSymbol = '';
           currentSource = platform;
           const first = instruments.find((row) => row.category === marketFolder.value && row.symbol === 'EURUSD')
@@ -552,7 +559,7 @@
             chartRequest = undefined;
             clearChart();
             document.getElementById('chartHeading').textContent = 'Select an instrument';
-            setStatus(`Waiting for ${platform} to publish its instruments. Check the connection in Settings.`, 'waiting');
+            setStatus(online ? `Waiting for ${platform} to send its instruments.` : 'Connect your MetaTrader demo terminal in Settings to see broker charts.', 'waiting');
           }
         }
         renderSymbols();

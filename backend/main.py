@@ -6,6 +6,8 @@ Live-account execution is intentionally unsupported.
 from __future__ import annotations
 
 import hmac
+from io import BytesIO
+from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
 import json
 import os
@@ -22,7 +24,7 @@ from typing import Literal, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from dotenv import load_dotenv
 from fastapi.staticfiles import StaticFiles
@@ -483,6 +485,15 @@ def init_db() -> None:
          password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','user')),
          active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS personal_connections (
+          owner_id INTEGER NOT NULL, platform TEXT NOT NULL, bridge_id TEXT NOT NULL UNIQUE,
+          token_hash TEXT NOT NULL UNIQUE, PRIMARY KEY(owner_id, platform),
+          FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS personal_chart_preferences (
+          owner_id INTEGER PRIMARY KEY, platform TEXT NOT NULL,
+          FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE
+        );
         CREATE TABLE IF NOT EXISTS auth_sessions (
          token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TEXT NOT NULL,
          expires_at TEXT NOT NULL,
@@ -788,12 +799,15 @@ def selected_platform(db: sqlite3.Connection) -> str:
     return get_runtime(db, "bridge_platform", "MT5")
 
 
-def bridge_snapshot(db: sqlite3.Connection, platform: str | None = None) -> dict | None:
+def bridge_snapshot(db: sqlite3.Connection, platform: str | None = None, bridge_id: str | None = None) -> dict | None:
     platform = platform or selected_platform(db)
-    row = db.execute(
-        "SELECT * FROM bridge_status WHERE (bridge_id=?)=? ORDER BY seen_at DESC LIMIT 1",
-        (MT4_BRIDGE_ID, int(platform == "MT4")),
-    ).fetchone()
+    if bridge_id:
+        row = db.execute("SELECT * FROM bridge_status WHERE bridge_id=?", (bridge_id,)).fetchone()
+    else:
+        row = db.execute(
+            "SELECT * FROM bridge_status WHERE bridge_id NOT LIKE 'personal-%' AND (bridge_id=?)=? ORDER BY seen_at DESC LIMIT 1",
+            (MT4_BRIDGE_ID, int(platform == "MT4")),
+        ).fetchone()
     if not row:
         return None
     data = dict(row)
@@ -805,6 +819,167 @@ def bridge_snapshot(db: sqlite3.Connection, platform: str | None = None) -> dict
 
 class PlatformSelection(BaseModel):
     platform: Literal["MT4", "MT5"]
+
+
+Platform = Literal["MT4", "MT5"]
+PRIVATE_DOWNLOAD = {"Cache-Control": "no-store"}
+
+
+def preferred_terminal(db, user_id):
+    row = db.execute("SELECT platform FROM personal_chart_preferences WHERE owner_id=?", (user_id,)).fetchone()
+    return row["platform"] if row else None
+
+
+def personal_terminal(db, user_id, platform):
+    row = db.execute(
+        "SELECT bridge_id FROM personal_connections WHERE owner_id=? AND platform=?", (user_id, platform)
+    ).fetchone()
+    return row["bridge_id"] if row else None
+
+
+def chart_terminal(db, user_id):
+    platform = preferred_terminal(db, user_id)
+    if platform:
+        bridge_id = personal_terminal(db, user_id, platform)
+        return bridge_snapshot(db, platform, bridge_id) if bridge_id else None
+    return None if CLOUD_DATABASE_URL else bridge_snapshot(db)
+
+
+@app.get("/api/v1/me/connections")
+def personal_connections(user: dict = Depends(require_user)):
+    with db_conn() as db:
+        terminals = {}
+        for platform in ("MT4", "MT5"):
+            bridge_id = personal_terminal(db, user["id"], platform)
+            bridge = bridge_snapshot(db, platform, bridge_id) if bridge_id else None
+            terminals[platform] = {
+                "paired": bool(bridge_id),
+                "online": bool(bridge and bridge["online"] and bridge["account_trade_mode"] == "DEMO"),
+                "seen_at": bridge["seen_at"] if bridge else None,
+                "demo_required": bool(bridge and bridge["account_trade_mode"] in ("REAL", "CONTEST")),
+            }
+        platform = preferred_terminal(db, user["id"])
+        legacy = chart_terminal(db, user["id"]) if platform is None else None
+        return {"platform": platform, "terminals": terminals, "legacy": (
+            {"platform": legacy["platform"], "online": legacy["online"] and legacy["account_trade_mode"] == "DEMO"}
+            if legacy else None
+        )}
+
+
+@app.put("/api/v1/me/connections")
+def prefer_personal_terminal(body: PlatformSelection, user: dict = Depends(require_user)):
+    with db_conn() as db:
+        db.execute(
+            "INSERT INTO personal_chart_preferences VALUES(?,?) ON CONFLICT(owner_id) DO UPDATE SET platform=excluded.platform",
+            (user["id"], body.platform),
+        )
+    return {"platform": body.platform}
+
+
+def clear_personal_terminal(db, user_id, platform):
+    bridge_id = personal_terminal(db, user_id, platform)
+    if bridge_id:
+        db.execute("DELETE FROM personal_connections WHERE bridge_id=?", (bridge_id,))
+        db.execute("DELETE FROM bridge_status WHERE bridge_id=?", (bridge_id,))
+        db.execute("DELETE FROM market_catalog WHERE bridge_id=?", (bridge_id,))
+        db.execute("DELETE FROM market_data WHERE bridge_id=?", (bridge_id,))
+        db.execute("DELETE FROM market_watch WHERE bridge_id=?", (bridge_id,))
+
+
+@app.delete("/api/v1/me/connections/{platform}", status_code=204)
+def disconnect_personal_terminal(platform: Platform, user: dict = Depends(require_user)):
+    with db_conn() as db:
+        db.execute("BEGIN IMMEDIATE")
+        clear_personal_terminal(db, user["id"], platform)
+    return Response(status_code=204)
+
+
+def pair_personal_terminal(user_id, platform):
+    key = "personal-" + secrets.token_urlsafe(32)
+    bridge_id = "personal-" + secrets.token_hex(16)
+    with db_conn() as db:
+        db.execute("BEGIN IMMEDIATE")
+        clear_personal_terminal(db, user_id, platform)
+        db.execute(
+            "INSERT INTO personal_connections(owner_id,platform,bridge_id,token_hash) VALUES(?,?,?,?)",
+            (user_id, platform, bridge_id, hashlib.sha256(key.encode()).hexdigest()),
+        )
+        db.execute(
+            "INSERT INTO personal_chart_preferences VALUES(?,?) ON CONFLICT(owner_id) DO UPDATE SET platform=excluded.platform",
+            (user_id, platform),
+        )
+    return key
+
+
+@app.post("/api/v1/me/connections/MT4/key")
+def pair_personal_mt4(user: dict = Depends(require_user)):
+    return JSONResponse({"key": pair_personal_terminal(user["id"], "MT4")}, headers=PRIVATE_DOWNLOAD)
+
+
+@app.post("/api/v1/me/connections/MT5/download")
+def download_personal_mt5(request: Request, user: dict = Depends(require_user)):
+    if CLOUD_DATABASE_URL:
+        if request.url.scheme != "https":
+            raise HTTPException(status_code=400, detail="Open Myfx using HTTPS.")
+        origin = f"https://{request.url.netloc}"
+    else:
+        origin = "http://127.0.0.1:8000"
+    kit = BytesIO()
+    with ZipFile(kit, "w", ZIP_DEFLATED) as archive:
+        for name in ("bridge_agent.py", "execution_guard.py", "order_preflight.py"):
+            archive.write(APP_DIR / name, name)
+        archive.write(APP_DIR / "Start Myfx MT5.cmd", "Start Myfx MT5.cmd")
+        key = pair_personal_terminal(user["id"], "MT5")
+        archive.writestr(".env.bridge", f"MYFX_API_URL={origin}\nBRIDGE_API_TOKEN={key}\nMYFX_PERSONAL_CONNECTION=1\n")
+    return Response(kit.getvalue(), media_type="application/zip", headers={
+        **PRIVATE_DOWNLOAD, "Content-Disposition": 'attachment; filename="Myfx-MT5-Connector.zip"'
+    })
+
+
+def authenticate_personal_terminal(key, platform):
+    if not key or not key.startswith("personal-"):
+        raise HTTPException(status_code=401, detail="A personal connection code is required")
+    with db_conn() as db:
+        row = db.execute(
+            """SELECT c.bridge_id FROM personal_connections c JOIN users u ON u.id=c.owner_id
+               WHERE c.token_hash=? AND c.platform=? AND u.active=1""",
+            (hashlib.sha256(key.encode()).hexdigest(), platform),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=401, detail="This connection was replaced or disconnected")
+    return row["bridge_id"]
+
+
+def check_personal_mt5(x_bridge_token: str | None = Header(default=None)):
+    return authenticate_personal_terminal(x_bridge_token, "MT5")
+
+
+def personal_heartbeat(body, bridge_id):
+    # The connector only needs to report demo login and connectivity for chart access.
+    return store_heartbeat(BridgeHeartbeat(
+        bridge_id=bridge_id, connected=body.connected and body.account_trade_mode == "DEMO",
+        account_trade_mode=body.account_trade_mode, trade_allowed=False,
+    ), personal=True)
+
+
+@app.post("/api/v1/personal-mt5/heartbeat")
+def personal_mt5_heartbeat(body: BridgeHeartbeat, bridge_id: str = Depends(check_personal_mt5)):
+    return personal_heartbeat(body, bridge_id)
+
+
+@app.post("/api/v1/personal-mt5/market/symbols")
+def personal_mt5_symbols(body: BrokerCatalog, bridge_id: str = Depends(check_personal_mt5)):
+    return store_market_catalog(body.model_copy(update={"bridge_id": bridge_id}), "MT5", personal=True)
+
+
+@app.get("/api/v1/personal-mt5/market/watch")
+def personal_mt5_watch(bridge_id: str = Depends(check_personal_mt5)):
+    return get_market_watch(bridge_id)
+
+
+@app.post("/api/v1/personal-mt5/market")
+def personal_mt5_market(body: BridgeMarketData, bridge_id: str = Depends(check_personal_mt5)):
+    return store_bridge_market_data(body.model_copy(update={"bridge_id": bridge_id}), "MT5", personal=True)
 
 
 local_bridge_process = None
@@ -890,15 +1065,20 @@ def generate_mt4_key():
     return JSONResponse({"key": key}, headers={"Cache-Control": "no-store"})
 
 
-def check_mt4_key(x_bridge_token: str | None = Header(default=None)) -> None:
+def check_mt4_key(x_bridge_token: str | None = Header(default=None)) -> str:
+    if x_bridge_token and x_bridge_token.startswith("personal-"):
+        return authenticate_personal_terminal(x_bridge_token, "MT4")
     with db_conn() as db:
         expected = get_runtime(db, "mt4_key_hash")
     supplied = hashlib.sha256(x_bridge_token.encode()).hexdigest() if x_bridge_token else None
     _check_secret(supplied, expected, "MT4 connection key")
+    return MT4_BRIDGE_ID
 
 
-@app.post("/api/v1/mt4/heartbeat", dependencies=[Depends(check_mt4_key)])
-def mt4_heartbeat(body: BridgeHeartbeat):
+@app.post("/api/v1/mt4/heartbeat")
+def mt4_heartbeat(body: BridgeHeartbeat, bridge_id: str = Depends(check_mt4_key)):
+    if bridge_id != MT4_BRIDGE_ID:
+        return personal_heartbeat(body, bridge_id)
     return store_heartbeat(body.model_copy(update={
         "bridge_id": MT4_BRIDGE_ID,
         "trade_allowed": False,
@@ -907,22 +1087,23 @@ def mt4_heartbeat(body: BridgeHeartbeat):
     }))
 
 
-@app.post("/api/v1/mt4/symbols", dependencies=[Depends(check_mt4_key)])
-def mt4_symbols(body: BrokerCatalog):
-    return store_market_catalog(body.model_copy(update={"bridge_id": MT4_BRIDGE_ID}), "MT4")
+@app.post("/api/v1/mt4/symbols")
+def mt4_symbols(body: BrokerCatalog, bridge_id: str = Depends(check_mt4_key)):
+    return store_market_catalog(body.model_copy(update={"bridge_id": bridge_id}), "MT4", personal=bridge_id != MT4_BRIDGE_ID)
 
 
-@app.get("/api/v1/mt4/watch", dependencies=[Depends(check_mt4_key)], response_class=PlainTextResponse)
-def mt4_watch():
-    with db_conn() as db:
-        if selected_platform(db) != "MT4":
-            return ""
-    return "\n".join(f"{row['symbol']}|{row['timeframe']}" for row in market_watch(MT4_BRIDGE_ID))
+@app.get("/api/v1/mt4/watch", response_class=PlainTextResponse)
+def mt4_watch(bridge_id: str = Depends(check_mt4_key)):
+    if bridge_id == MT4_BRIDGE_ID:
+        with db_conn() as db:
+            if selected_platform(db) != "MT4":
+                return ""
+    return "\n".join(f"{row['symbol']}|{row['timeframe']}" for row in get_market_watch(bridge_id))
 
 
-@app.post("/api/v1/mt4/market", dependencies=[Depends(check_mt4_key)])
-def mt4_market(body: BridgeMarketData):
-    return store_bridge_market_data(body.model_copy(update={"bridge_id": MT4_BRIDGE_ID}), "MT4")
+@app.post("/api/v1/mt4/market")
+def mt4_market(body: BridgeMarketData, bridge_id: str = Depends(check_mt4_key)):
+    return store_bridge_market_data(body.model_copy(update={"bridge_id": bridge_id}), "MT4", personal=bridge_id != MT4_BRIDGE_ID)
 
 
 def signal_validation_reasons(signal: SignalIn, risk: RiskSettings, age_seconds: float) -> list[str]:
@@ -988,14 +1169,14 @@ def health():
     }
 
 
-@app.get("/api/v1/market/symbols", dependencies=[Depends(require_user)])
-def market_symbols():
+@app.get("/api/v1/market/symbols")
+def market_symbols(user: dict = Depends(require_user)):
     with db_conn() as db:
-        bridge = bridge_snapshot(db)
+        bridge = chart_terminal(db, user["id"])
         rows = db.execute(
             "SELECT broker_symbol AS symbol, folder, description FROM market_catalog WHERE bridge_id=? ORDER BY symbol",
             (bridge["bridge_id"],),
-        ).fetchall() if bridge else []
+        ).fetchall() if bridge and (not bridge["bridge_id"].startswith("personal-") or bridge["online"]) else []
     return [dict(row) for row in rows]
 
 
@@ -1004,9 +1185,9 @@ def replace_market_catalog(body: BrokerCatalog):
     return store_market_catalog(body, "MT5")
 
 
-def store_market_catalog(body: BrokerCatalog, platform: str):
+def store_market_catalog(body: BrokerCatalog, platform: str, *, personal=False):
     with db_conn() as db:
-        bridge = bridge_snapshot(db, platform)
+        bridge = bridge_snapshot(db, platform, body.bridge_id if personal else None)
         if not bridge or not bridge["online"] or bridge["bridge_id"] != body.bridge_id or bridge["account_trade_mode"] != "DEMO":
             raise HTTPException(status_code=409, detail="A fresh demo heartbeat is required")
         db.execute("DELETE FROM market_catalog WHERE bridge_id=?", (body.bridge_id,))
@@ -1019,6 +1200,12 @@ def store_market_catalog(body: BrokerCatalog, platform: str):
 
 @app.get("/api/v1/bridge/market/watch", dependencies=[Depends(check_bridge_token)])
 def market_watch(bridge_id: str):
+    if bridge_id.startswith("personal-"):
+        raise HTTPException(status_code=403, detail="Use the personal connection endpoint")
+    return get_market_watch(bridge_id)
+
+
+def get_market_watch(bridge_id: str):
     cutoff = (now_dt() - timedelta(seconds=30)).isoformat()
     with db_conn() as db:
         return [dict(row) for row in db.execute(
@@ -1029,15 +1216,16 @@ def market_watch(bridge_id: str):
         )]
 
 
-@app.get("/api/v1/market", dependencies=[Depends(require_user)])
-def market_data(symbol: str = Query(min_length=1, max_length=32), timeframe: str = "M5", count: int = Query(default=100, ge=10, le=200)):
+@app.get("/api/v1/market")
+def market_data(symbol: str = Query(min_length=1, max_length=32), timeframe: str = "M5",
+                count: int = Query(default=100, ge=10, le=200), user: dict = Depends(require_user)):
     normalized = symbol.upper().strip()
     if timeframe not in {"M1", "M5", "M15", "H1"}:
         raise HTTPException(status_code=400, detail="Supported timeframes: M1, M5, M15, H1")
     with db_conn() as db:
-        bridge = bridge_snapshot(db)
+        bridge = chart_terminal(db, user["id"])
         if not bridge or not bridge["online"] or bridge["account_trade_mode"] != "DEMO":
-            raise HTTPException(status_code=503, detail="Open the selected MetaTrader demo terminal to load its charts.")
+            raise HTTPException(status_code=503, detail="Connect your MetaTrader demo account in Settings to see broker charts.")
         catalog_symbol = db.execute("SELECT 1 FROM market_catalog WHERE bridge_id=? AND symbol=?", (bridge["bridge_id"], normalized)).fetchone()
         if catalog_symbol:
             db.execute("DELETE FROM market_watch WHERE requested_at < ?", ((now_dt() - timedelta(seconds=60)).isoformat(),))
@@ -1067,18 +1255,18 @@ def update_bridge_market_data(body: BridgeMarketData):
     return store_bridge_market_data(body, "MT5")
 
 
-def store_bridge_market_data(body: BridgeMarketData, platform: str):
+def store_bridge_market_data(body: BridgeMarketData, platform: str, *, personal=False):
     observed_at = body.observed_at.astimezone(timezone.utc)
     age = (now_dt() - observed_at).total_seconds()
     if age < -30 or age > 60:
         raise HTTPException(status_code=422, detail="Market data timestamp is stale or future-dated")
     with db_conn() as db:
-        bridge = bridge_snapshot(db, platform)
+        bridge = bridge_snapshot(db, platform, body.bridge_id if personal else None)
         if (not bridge or not bridge["online"] or bridge["bridge_id"] != body.bridge_id
                 or bridge.get("account_trade_mode") != "DEMO"):
             raise HTTPException(status_code=409, detail="A fresh heartbeat from this demo bridge is required")
-        risk = load_risk(db)
-        if body.symbol not in risk.allowed_symbols and not db.execute(
+        allowed = not personal and body.symbol in load_risk(db).allowed_symbols
+        if not allowed and not db.execute(
             "SELECT 1 FROM market_catalog WHERE bridge_id=? AND symbol=?", (body.bridge_id, body.symbol)
         ).fetchone():
             raise HTTPException(status_code=403, detail="Market symbol is not in the configured broker allowlist")
@@ -1500,12 +1688,12 @@ def get_simulation(simulation_id: int, user: dict = Depends(require_user)):
 
 @app.post("/api/v1/bridge/heartbeat", dependencies=[Depends(check_bridge_token)])
 def bridge_heartbeat(body: BridgeHeartbeat):
-    if body.bridge_id == MT4_BRIDGE_ID:
+    if body.bridge_id == MT4_BRIDGE_ID or body.bridge_id.startswith("personal-"):
         raise HTTPException(status_code=403, detail="Use the MT4 connection endpoint")
     return store_heartbeat(body)
 
 
-def store_heartbeat(body: BridgeHeartbeat):
+def store_heartbeat(body: BridgeHeartbeat, *, personal=False):
     seen = now_iso()
     with db_conn() as db:
         db.execute("""INSERT INTO bridge_status(bridge_id,seen_at,connected,terminal_name,terminal_build,account_server,account_company,account_currency,account_trade_mode,account_balance,account_equity,account_margin,account_free_margin,account_leverage,open_positions,daily_trade_count,daily_realized_pnl,floating_pnl,closed_trade_count,winning_trade_count,profit_factor,max_drawdown_pct,trade_allowed,message)
@@ -1525,6 +1713,8 @@ def store_heartbeat(body: BridgeHeartbeat):
             body.winning_trade_count, body.profit_factor, body.max_drawdown_pct,
             int(body.trade_allowed), body.message,
         ))
+        if personal:
+            return {"ok": True, "server_time": seen, "demo_only": True}
         if not body.connected or body.account_trade_mode != "DEMO":
             if body.bridge_id != MT4_BRIDGE_ID:
                 add_event(db, "WARN", "MT5 bridge safety state", body.message or "Bridge disconnected or non-demo account; execution must stay blocked")

@@ -135,12 +135,15 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
-   bool demo = TerminalInfoInteger(TERMINAL_CONNECTED) != 0
-               && AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO;
+   bool connected = TerminalInfoInteger(TERMINAL_CONNECTED) != 0;
+   long mode = AccountInfoInteger(ACCOUNT_TRADE_MODE);
+   bool demo = connected && mode == ACCOUNT_TRADE_MODE_DEMO;
+   string accountMode = !connected ? "UNKNOWN" : demo ? "DEMO"
+                      : mode == ACCOUNT_TRADE_MODE_REAL ? "REAL" : "CONTEST";
    string body = "{\"bridge_id\":\"managed-mt4\",\"terminal_name\":\"MetaTrader 4\","
                + "\"connected\":" + (demo ? "true" : "false") + ",\"account_trade_mode\":"
-               + (demo ? "\"DEMO\"" : "\"UNKNOWN\"");
-   if(demo)
+               + JsonString(accountMode);
+   if(demo && StringFind(ConnectionKey, "personal-") != 0)
       body += ",\"account_server\":" + JsonString(StringSubstr(AccountInfoString(ACCOUNT_SERVER), 0, 120))
             + ",\"account_currency\":" + JsonString(StringSubstr(AccountInfoString(ACCOUNT_CURRENCY), 0, 12))
             + ",\"account_balance\":" + DoubleToString(MathMax(0, AccountInfoDouble(ACCOUNT_BALANCE)), 2)

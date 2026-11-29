@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 import hashlib
+from io import BytesIO
+from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -294,3 +296,67 @@ def test_emergency_stop_cancels_unclaimed_manual_jobs_for_reapproval(ctx):
     client.patch("/api/v1/mode", headers=dashboard_headers(), json={"mode": "MANUAL"})
     again = client.post("/api/v1/signals/EURUSD-1H-BRIDGE-0001/approve", headers=dashboard_headers(), json={"acknowledge_demo_only": True})
     assert again.status_code == 200
+
+
+def test_personal_connections_keep_accounts_and_order_queue_separate(ctx):
+    main, client = ctx
+    owner = dashboard_headers()
+    token = "second-user-session-token-for-personal-bridge-test"
+    with main.db_conn() as db:
+        user_id = db.execute(
+            "INSERT INTO users(username,password_hash,role,active,created_at) VALUES(?,?,?,?,?)",
+            ("second", TEST_ADMIN_HASH, "user", 1, main.now_iso()),
+        ).lastrowid
+        db.execute(
+            "INSERT INTO auth_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)",
+            (hashlib.sha256(token.encode()).hexdigest(), user_id, main.now_iso(), "2099-01-01T00:00:00+00:00"),
+        )
+    second = {"Authorization": f"Bearer {token}"}
+    setup = "/api/v1/me/connections"
+    chart = "/api/v1/market?symbol=EURUSD&timeframe=M5"
+    assert client.post(f"{setup}/MT4/key").status_code == 401
+
+    owner_key = client.post(f"{setup}/MT4/key", headers=owner).json()["key"]
+    second_key = client.post(f"{setup}/MT4/key", headers=second).json()["key"]
+    assert owner_key != second_key
+    mt4 = {"X-Bridge-Token": owner_key}
+    other_mt4 = {"X-Bridge-Token": second_key}
+    heartbeat = {"bridge_id": "same-pc-name", "connected": True, "account_trade_mode": "DEMO"}
+    assert client.post("/api/v1/mt4/heartbeat", headers=mt4, json=heartbeat).status_code == 200
+    assert client.get(setup, headers=owner).json()["terminals"]["MT4"]["online"]
+    assert not client.get(setup, headers=second).json()["terminals"]["MT4"]["online"]
+    catalog = {"bridge_id": "same-pc-name", "instruments": [{"symbol": "EURUSD", "folder": "Forex", "description": "Euro"}]}
+    assert client.post("/api/v1/mt4/symbols", headers=mt4, json=catalog).status_code == 200
+    assert client.get("/api/v1/market/symbols", headers=owner).json()[0]["symbol"] == "EURUSD"
+    assert client.get("/api/v1/market/symbols", headers=second).json() == []
+    assert client.get(chart, headers=owner).status_code == 202
+    assert client.get("/api/v1/mt4/watch", headers=mt4).text == "EURUSD|M5"
+    assert client.get("/api/v1/mt4/watch", headers=other_mt4).text == ""
+    now = datetime.now(timezone.utc).isoformat()
+    candles = [{"time": now, "open": 1.1, "high": 1.2, "low": 1.0, "close": 1.1}]
+    payload = {"bridge_id": "same-pc-name", "symbol": "EURUSD", "timeframe": "M5", "observed_at": now, "bid": None, "ask": None, "candles": candles}
+    assert client.post("/api/v1/mt4/market", headers=mt4, json=payload).status_code == 200
+    assert client.get(chart, headers=owner).json()["candles"][0]["close"] == 1.1
+    assert client.get(chart, headers=second).status_code == 503
+
+    download = client.post(f"{setup}/MT5/download", headers=second)
+    assert download.status_code == 200 and download.headers["cache-control"] == "no-store"
+    with ZipFile(BytesIO(download.content)) as kit:
+        assert "Start Myfx MT5.cmd" in kit.namelist()
+        settings = dict(line.split("=", 1) for line in kit.read(".env.bridge").decode().splitlines())
+    assert settings["MYFX_PERSONAL_CONNECTION"] == "1"
+    mt5 = {"X-Bridge-Token": settings["BRIDGE_API_TOKEN"]}
+    assert client.post("/api/v1/mt4/heartbeat", headers=mt5, json=heartbeat).status_code == 401
+    assert client.post("/api/v1/personal-mt5/heartbeat", headers=mt5, json=heartbeat).status_code == 200
+    assert client.post("/api/v1/personal-mt5/market/symbols", headers=mt5, json=catalog).status_code == 200
+    assert client.get(chart, headers=second).status_code == 202
+    assert client.post("/api/v1/personal-mt5/market", headers=mt5, json=payload).status_code == 200
+    assert client.get(chart, headers=second).json()["source"] == "MT5"
+    assert client.get(setup, headers=owner).json()["platform"] == "MT4"
+    assert client.get("/api/v1/bridge/config", headers=mt5).status_code == 401
+    assert client.get("/api/v1/dashboard", headers=owner).json()["bridge"] is None
+
+    assert client.delete(f"{setup}/MT4", headers=owner).status_code == 204
+    assert client.post("/api/v1/mt4/heartbeat", headers=mt4, json=heartbeat).status_code == 401
+    assert client.get(chart, headers=owner).status_code == 503
+    assert client.get(chart, headers=second).status_code == 200

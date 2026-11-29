@@ -29,6 +29,7 @@ from order_preflight import calculate_risk_volume, validate_stops
 
 API_BASE_URL = os.getenv("MYFX_API_URL", "http://127.0.0.1:8000").rstrip("/")
 BRIDGE_API_TOKEN = os.getenv("BRIDGE_API_TOKEN", "")
+PERSONAL_CONNECTION = os.getenv("MYFX_PERSONAL_CONNECTION") == "1"
 BRIDGE_ID = os.getenv("BRIDGE_ID", f"mt5-{socket.gethostname()}")
 MT5_PATH = os.getenv("MT5_PATH", "")
 MT5_LOGIN = os.getenv("MT5_LOGIN", "")
@@ -50,6 +51,8 @@ class ApiClient:
 
     def request(self, method: str, path: str, payload: dict | None = None) -> dict:
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        if PERSONAL_CONNECTION:
+            path = path.replace("/api/v1/bridge/", "/api/v1/personal-mt5/", 1)
         req = urllib.request.Request(
             self.base_url + path,
             data=data,
@@ -800,22 +803,36 @@ def main() -> int:
                             mt5.shutdown()
                         attached = mt5.initialize(timeout=8000, **initialize_args)
                         last_catalog_update = None
-                    heartbeat = _heartbeat_payload(mt5, attached)
-                    api.request("POST", "/api/v1/bridge/heartbeat", heartbeat)
-                    if heartbeat["connected"]:
-                        publish_positions(mt5, api)
+                    if PERSONAL_CONNECTION:
+                        account = mt5.account_info() if attached else None
+                        terminal = mt5.terminal_info() if attached else None
+                        safe, message = demo_connection_guard(account, terminal)
+                        heartbeat = {
+                            "bridge_id": BRIDGE_ID, "connected": safe,
+                            "account_trade_mode": _account_trade_mode(account, mt5),
+                        }
+                        api.request("POST", "/api/v1/bridge/heartbeat", heartbeat)
+                        if safe:
+                            log.info("Connected to Myfx. Keep this window and MT5 open.")
+                        else:
+                            log.info("Waiting for your MT5 demo account: %s", message)
+                    else:
+                        heartbeat = _heartbeat_payload(mt5, attached)
+                        api.request("POST", "/api/v1/bridge/heartbeat", heartbeat)
+                        if heartbeat["connected"]:
+                            publish_positions(mt5, api)
                     if heartbeat.get("account_trade_mode") != "DEMO":
                         log.error("SAFETY BLOCK: bridge account mode is %s; only DEMO is accepted", heartbeat.get("account_trade_mode"))
                 except Exception as exc:
                     log.warning("Heartbeat failed: %s", exc)
             try:
-                if current - last_reconcile >= 30:
+                if not PERSONAL_CONNECTION and current - last_reconcile >= 30:
                     try:
                         reconcile_unknown_jobs(mt5, api)
                     except Exception as exc:
                         log.warning("Broker reconciliation check failed: %s", exc)
                     last_reconcile = current
-                config = api.request("GET", "/api/v1/bridge/config")
+                config = {} if PERSONAL_CONNECTION else api.request("GET", "/api/v1/bridge/config")
                 if last_catalog_update is None or current - last_catalog_update >= 600:
                     try:
                         if publish_market_catalog(mt5, api):
