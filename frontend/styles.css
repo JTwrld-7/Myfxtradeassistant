@@ -622,3 +622,23 @@ tbody tr:hover { background: var(--panel-strong); }
   .dash-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-equity { grid-column: 1 / -1; }
 }
+
+
+.mobile-tabs { display: none; }
+@media (max-width: 760px) {
+  .app-shell:has(.mobile-tabs) { padding-bottom: calc(61px + env(safe-area-inset-bottom)); }
+  .mobile-tabs {
+    position: fixed;
+    z-index: 19;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    border-top: 1px solid var(--gold-edge);
+    background: var(--panel);
+    box-shadow: 0 -4px 16px rgba(0,0,0,.08);
+  }
+  .mobile-tab { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 48px; color: var(--muted); font-size: .68rem; font-weight: 650; border-radius: 8px; }
+  .mobile-tab span:first-child { font-size: 1.05rem; line-height: 1; }
+  .mobile-tab[aria-current="page"] { color: var(--gold); background: var(--gold-soft); }
+}

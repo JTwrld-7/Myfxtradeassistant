@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Sign in</title>
   <script src="theme.js?v=1"></script>
-  <link rel="stylesheet" href="styles.css?v=market-preview-1" />
-  <script src="auth.js?v=4-recovery"></script>
+  <link rel="stylesheet" href="styles.css?v=phone-nav-1" />
+  <script src="auth.js?v=5"></script>
 </head>
 <body>
   <main class="auth-page">
@@ -50,7 +50,7 @@
         <button class="primary-button auth-submit" type="submit">Create administrator</button>
       </form>
       <p id="authStatus" role="status" aria-live="polite"></p>
-      <a id="openLocalSignIn" class="secondary-button" href="http://127.0.0.1:8000/signin.html" hidden>Open Myfx on this PC</a>
+      <button id="retrySignIn" class="secondary-button" type="button" hidden>Try again</button>
     </section>
     <footer class="site-footer"><a href="index.html">Home</a>
         <span class="footer-partner"><img src="jaet-logo.jpg" width="32" height="32" alt="" /><span>Powered by <strong>JAET</strong></span></span>
@@ -62,13 +62,15 @@
     const loginForm = document.getElementById('loginForm');
     const bootstrapForm = document.getElementById('bootstrapForm');
     const authStatus = document.getElementById('authStatus');
-    const localSignIn = document.getElementById('openLocalSignIn');
+    const retrySignIn = document.getElementById('retrySignIn');
+    retrySignIn.addEventListener('click', checkSetup);
     let apiCheck = 0;
     let confirmedApi = '';
-    const pageNames = new Set(['index.html', 'dashboard.html', 'market.html', 'signals.html', 'testing.html', 'notifications.html', 'settings.html']);
+    const pageNames = new Set(['index.html', 'dashboard.html', 'market.html', 'signals.html', 'testing.html', 'notifications.html', 'settings.html', 'market.html#crypto', 'market.html#broker', 'settings.html#metatrader', 'signals.html#tradingview-setup']);
     const params = new URLSearchParams(location.search);
     const requestedPage = params.get('next');
-    const nextPage = pageNames.has(requestedPage) ? requestedPage : 'dashboard.html';
+    const plainPage = requestedPage?.split('#', 1)[0];
+    const nextPage = pageNames.has(requestedPage) ? requestedPage : pageNames.has(plainPage) ? plainPage : 'dashboard.html';
     apiUrl.value = window.MyfxAuth.apiBase();
     apiUrl.addEventListener('change', checkSetup);
     apiUrl.addEventListener('input', () => { confirmedApi = ''; });
@@ -103,7 +105,7 @@
       confirmedApi = '';
       loginForm.hidden = true;
       bootstrapForm.hidden = true;
-      localSignIn.hidden = true;
+      retrySignIn.hidden = true;
       showStatus('Checking the sign-in server…', false);
       try {
         const response = await fetch(`${base}/api/v1/auth/status`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -126,13 +128,8 @@
         }
       } catch (error) {
         if (check !== apiCheck || base !== apiUrl.value.trim().replace(/\/+$/, '')) return;
-        if (location.protocol === 'https:' && base === location.origin) {
-          showStatus('Myfx could not connect to the sign-in server. Refresh to try again.');
-          localSignIn.href = `http://127.0.0.1:8000/signin.html?next=${encodeURIComponent(nextPage)}`;
-          localSignIn.hidden = false;
-        } else {
-          showStatus('Could not reach the Myfx sign-in server. Check the server address and try again.');
-        }
+        retrySignIn.hidden = false;
+        showStatus('Could not reach the Myfx sign-in server. Tap Try again.');
       }
     }
 

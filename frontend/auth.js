@@ -90,7 +90,7 @@
           document.body.append(message);
           return;
         }
-        window.location.replace(`signin.html?next=${encodeURIComponent(page)}`);
+        window.location.replace(`signin.html?next=${encodeURIComponent(page + window.location.hash)}`);
       }
     }, { once: true });
   }
