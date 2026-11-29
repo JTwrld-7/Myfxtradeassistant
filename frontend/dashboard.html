@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Dashboard</title>
   <script src="theme.js?v=1"></script>
-  <link rel="stylesheet" href="styles.css?v=market-preview-1" />
+  <link rel="stylesheet" href="styles.css?v=dashboard-layout-1" />
   <script src="navigation.js?v=2" defer></script>
   <script src="refresh.js?v=1"></script>
   <script src="auth.js?v=4-recovery"></script>
@@ -36,104 +36,130 @@
     </header>
 
     <main class="content dashboard">
-      <div class="topbar">
+      <header class="dash-header">
         <div>
-          <h2>Dashboard</h2>
+          <h1>Dashboard</h1>
+          <p id="dashboardStatus" role="status"></p>
         </div>
-      </div>
-
-      <section class="hero-card">
-        <div>
-          <h3>Account overview</h3>
-          <p>Check your broker connection, open positions, and order status.</p>
-        </div>
-        <div class="hero-actions">
-          <a class="primary-button" href="market.html">Open price charts</a>
+        <div class="dash-actions">
           <button class="secondary-button refresh-control" id="refreshBtn" type="button" aria-busy="false"><span class="refresh-icon" aria-hidden="true">&#8635;</span>Refresh</button>
+          <a class="primary-button" href="market.html">Open charts</a>
         </div>
+      </header>
+
+      <section class="dash-panel dash-overview" aria-labelledby="account-heading">
+        <div class="dash-panel-heading">
+          <h2 id="account-heading">Account overview</h2>
+          <a href="settings.html#metatrader">Manage connection</a>
+        </div>
+        <dl class="dash-metrics">
+          <div class="dash-equity"><dt>Account equity</dt><dd id="equityValue">?</dd><small id="accountCurrency">Waiting for broker data</small></div>
+          <div><dt>Daily closed P/L</dt><dd id="dailyPnl">?</dd><small>Realized today (UTC)</small></div>
+          <div><dt>Floating P/L</dt><dd id="floatingPnl">?</dd><small>Open positions</small></div>
+          <div><dt>Win rate</dt><dd id="winRate">?</dd><small id="closedCount">Closed deals: ?</small></div>
+          <div><dt>Profit factor / drawdown</dt><dd id="profitDrawdown">?</dd><small>Trailing 365 days</small></div>
+        </dl>
       </section>
-      <p id="dashboardStatus" role="status" style="color:var(--muted);"></p>
 
-      <div class="tile-grid" style="margin-top:20px;">
-        <div class="tile-card"><span class="tile-tag green">Account equity</span><h4 id="equityValue">—</h4><p id="accountCurrency">Waiting for broker data</p></div>
-        <div class="tile-card"><span class="tile-tag blue">Signals</span><h4 id="signalTotal">—</h4><p id="pendingCount">Pending manual review: —</p></div>
-        <div class="tile-card"><span class="tile-tag amber">Order connection</span><h4 id="bridgeTag">Checking…</h4><p id="bridgeMessage">Checking the order connection</p></div>
-        <div class="tile-card"><span class="tile-tag red">Orders</span><h4 id="modeTag">Checking…</h4><p id="executionStatus">Checking order settings</p></div>
-      </div>
-      <div class="tile-grid" style="margin-top:16px;">
-        <div class="tile-card"><span class="tile-tag blue">Daily closed P/L</span><h4 id="dailyPnl">—</h4><p>Broker UTC-day realized P/L</p></div>
-        <div class="tile-card"><span class="tile-tag amber">Floating P/L</span><h4 id="floatingPnl">—</h4><p>Open positions</p></div>
-        <div class="tile-card"><span class="tile-tag green">Win rate</span><h4 id="winRate">—</h4><p id="closedCount">Closed broker deals: —</p></div>
-        <div class="tile-card"><span class="tile-tag red">Profit factor / drawdown</span><h4 id="profitDrawdown">—</h4><p>Trailing 365-day realized history</p></div>
+      <section class="dash-panel dash-integration" aria-labelledby="integration-heading">
+        <div class="dash-panel-heading">
+          <h2 id="integration-heading">Webhook integration</h2>
+          <a href="signals.html#tradingview-setup">TradingView setup</a>
+        </div>
+        <ol class="flow-path" aria-label="Order routing">
+          <li class="flow-node">
+            <div class="dash-flow-top"><span class="flow-icon" aria-hidden="true">&#8599;</span><span class="dash-state" id="webhookState">Checking</span></div>
+            <h3>TradingView</h3>
+            <p>Indicator or strategy sends an alert.</p>
+          </li>
+          <li class="flow-link" aria-hidden="true"><span>Webhook</span><i></i></li>
+          <li class="flow-node flow-node-myfx">
+            <div class="dash-flow-top"><img src="myfx-logo.jpg" alt="" width="40" height="40" /><span class="dash-state" id="signalTotal">?</span></div>
+            <h3>MyfxTradeassistant</h3>
+            <p>Validates the signal and queues eligible orders.</p>
+            <small id="pendingCount">Pending manual review: ?</small>
+          </li>
+          <li class="flow-link" aria-hidden="true"><span>Eligible order</span><i></i></li>
+          <li class="flow-node">
+            <div class="dash-flow-top"><span class="flow-icon" aria-hidden="true">&#8644;</span><span class="dash-state" id="bridgeTag">Checking</span></div>
+            <h3>MetaTrader</h3>
+            <p id="bridgeMessage">Checking the order connector.</p>
+          </li>
+        </ol>
+      </section>
+
+      <div class="dash-workspace">
+        <div class="dash-column">
+          <section class="dash-panel" aria-labelledby="signals-heading">
+            <div class="dash-panel-heading"><h2 id="signals-heading">Signal monitor</h2><a href="signals.html">Signal history</a></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Received</th>
+                    <th>Symbol</th>
+                    <th>Side</th>
+                    <th>Entry</th>
+                    <th>Stop / Target</th>
+                    <th>R:R</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="signalRows">
+                  <tr><td colspan="9">Connect the API to view signals.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="dash-panel" aria-labelledby="positions-heading">
+            <div class="dash-panel-heading"><h2 id="positions-heading">Open positions</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ticket</th><th>Symbol / Side</th><th>Volume</th><th>Entry / Current</th><th>Stop / Target</th><th>Floating P/L</th></tr></thead>
+                <tbody id="positionRows"><tr><td colspan="6">Connect the order terminal to monitor positions.</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <aside class="dash-column" aria-label="Connection and trading controls">
+          <section class="dash-panel">
+            <div class="dash-panel-heading"><h2>Orders</h2><span class="dash-state" id="modeTag">Checking</span></div>
+            <p id="executionStatus" class="dash-muted">Checking order settings.</p>
+            <ul class="dash-list" id="readinessList"><li>Checking order readiness.</li></ul>
+          </section>
+          <section class="dash-panel" data-admin-only>
+            <div class="dash-panel-heading"><h2>Order controls</h2></div>
+            <div class="dash-actions">
+              <button class="secondary-button" id="manualBtn" type="button" disabled>Manual</button>
+              <button class="secondary-button" id="pauseBtn" type="button" disabled>Pause</button>
+              <button class="primary-button" id="autoDemoBtn" type="button" disabled>Enable automatic demo orders</button>
+            </div>
+            <div class="dash-stop">
+              <p id="emergencyState">Checking emergency stop.</p>
+              <div class="dash-actions">
+                <button class="secondary-button" id="stopBtn" type="button" disabled>Emergency stop</button>
+                <button class="secondary-button" id="resetBtn" type="button" disabled>Reset stop</button>
+              </div>
+            </div>
+          </section>
+          <section class="dash-panel">
+            <div class="dash-panel-heading"><h2>Broker terminal</h2></div>
+            <ul class="dash-list">
+              <li id="brokerName">Broker / server: ?</li>
+              <li id="accountType">Account type: ?</li>
+              <li id="terminalName">Terminal: ?</li>
+              <li id="lastHeartbeat">Last broker update: ?</li>
+            </ul>
+          </section>
+        </aside>
       </div>
 
-      <div class="info-grid" style="margin-top:20px;">
-        <div class="info-card" data-admin-only>
-          <h4>Order controls</h4>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
-            <button class="primary-button" id="autoDemoBtn" type="button" disabled>Enable automatic demo orders</button>
-            <button class="secondary-button" id="manualBtn" type="button" disabled>Manual</button>
-            <button class="secondary-button" id="pauseBtn" type="button" disabled>Pause</button>
-            <button class="secondary-button" id="stopBtn" type="button" disabled>Emergency stop</button>
-            <button class="secondary-button" id="resetBtn" type="button" disabled>Reset stop</button>
-          </div>
-          <p style="margin-top:12px;" id="emergencyState">Emergency stop: not active</p>
-        </div>
-
-        <div class="info-card">
-          <h4>Broker</h4>
-          <ul>
-            <li id="brokerName">Broker / server: —</li>
-            <li id="accountType">Account type: —</li>
-            <li id="terminalName">Terminal: —</li>
-            <li id="lastHeartbeat">Last broker update: —</li>
-          </ul>
-        </div>
-
-        <div class="info-card">
-          <h4>Order status</h4>
-          <ul id="readinessList">
-            <li>Checking order readiness.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="info-card" style="margin-top:20px;">
-        <h4>Signal monitor</h4>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Received</th>
-                <th>Symbol</th>
-                <th>Side</th>
-                <th>Entry</th>
-                <th>Stop / Target</th>
-                <th>R:R</th>
-                <th>Confidence</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="signalRows">
-              <tr><td colspan="9">Connect the API to view signals.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="info-card" style="margin-top:20px;">
-        <h4>Open positions</h4>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Ticket</th><th>Symbol / Side</th><th>Volume</th><th>Entry / Current</th><th>Stop / Target</th><th>Floating P/L</th></tr></thead>
-            <tbody id="positionRows"><tr><td colspan="6">Connect the order terminal to monitor positions.</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="info-card" style="margin-top:20px;">
-        <h4>System events & notifications</h4>
-        <ul id="eventRows"><li>Connect to view recorded signals, order outcomes and safety events.</li></ul>
-      </div>
+      <section class="dash-panel dash-events">
+        <div class="dash-panel-heading"><h2>System activity</h2><a href="notifications.html">Notifications</a></div>
+        <ul class="dash-list" id="eventRows"><li>Loading system events?</li></ul>
+      </section>
       <footer class="site-footer">
         <span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span>
         <span class="footer-partner"><img src="jaet-logo.jpg" width="32" height="32" alt="" /><span>Powered by <strong>JAET</strong></span></span>
@@ -212,10 +238,15 @@
         const drawdown = dashboard.account?.max_drawdown_pct == null ? '—' : `${Number(dashboard.account.max_drawdown_pct).toFixed(2)}%`;
         $('profitDrawdown').textContent = `${factor} / ${drawdown}`;
         renderPositions(dashboard.positions || [], currency, dashboard.positions_available);
-        $('signalTotal').textContent = Object.values(dashboard.signal_counts || {}).reduce((sum, val) => sum + Number(val || 0), 0);
+        const signalCount = Object.values(dashboard.signal_counts || {}).reduce((sum, val) => sum + Number(val || 0), 0);
+        $('signalTotal').textContent = signalCount + (signalCount === 1 ? ' signal' : ' signals');
+        const webhookConfigured = dashboard.tradingview_alerts_enabled;
+        $('webhookState').textContent = webhookConfigured ? 'Webhook ready' : 'Setup needed';
+        $('webhookState').dataset.online = String(Boolean(webhookConfigured));
         $('pendingCount').textContent = `Pending manual review: ${dashboard.signal_counts?.AWAITING_CONFIRMATION || 0}`;
         const demoConnected = dashboard.broker_connected && dashboard.bridge?.account_trade_mode === 'DEMO';
         $('bridgeTag').textContent = demoConnected ? 'Connected' : 'Disconnected';
+        $('bridgeTag').dataset.online = String(Boolean(demoConnected));
         const platform = dashboard.bridge_platform || 'MT5';
         $('bridgeMessage').textContent = demoConnected ? 'Order terminal connected' : 'Start the order connector to link your terminal';
         if (dashboard.broker_connected && !demoConnected) $('bridgeMessage').textContent = `Sign in to a demo account on the order terminal`;
