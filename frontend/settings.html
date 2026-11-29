@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyfxTradeassistant | Settings</title>
   <script src="theme.js?v=1"></script>
-  <link rel="stylesheet" href="styles.css?v=themes-1" />
+  <link rel="stylesheet" href="styles.css?v=gold-1" />
   <script src="navigation.js?v=2" defer></script>
+  <script src="refresh.js?v=1"></script>
   <script src="auth.js?v=4-recovery"></script>
   <style>
     .settings-grid {
@@ -62,7 +63,7 @@
     <header class="site-header">
       <div class="site-header-inner">
         <a class="site-brand" href="index.html">
-          <img class="brand-logo" src="myfx-logo.jpg" width="54" height="54" alt="" />
+          <img class="brand-logo" src="myfx-logo.jpg" width="70" height="70" alt="" />
           <span>MyfxTradeassistant</span>
         </a>
         <button class="secondary-button nav-toggle" type="button" aria-controls="main-menu" aria-expanded="false">Menu</button>
@@ -149,7 +150,7 @@
             <details id="showTerminalSetup" hidden><summary>Show setup steps</summary></details>
           </div>
           <div class="button-row">
-            <button class="secondary-button" type="button" id="refreshTerminalStatus">Check connection</button>
+            <button class="secondary-button refresh-control" id="refreshTerminalStatus" type="button" aria-busy="false"><span class="refresh-icon" aria-hidden="true">&#8635;</span>Check connection</button>
             <button class="primary-button" type="button" id="useTerminal" hidden>Use for my charts</button>
             <button class="secondary-button" type="button" id="disconnectTerminal" hidden>Disconnect</button>
           </div>
@@ -243,6 +244,7 @@
       <footer class="site-footer">
         <span>MT5 demo only</span>
         <span class="account-actions"><span data-user-name></span><button type="button" data-sign-out>Sign out</button></span>
+        <span class="footer-partner"><img src="jaet-logo.jpg" width="32" height="32" alt="" /><span>Powered by <strong>JAET</strong></span></span>
       </footer>
     </main>
   </div>
@@ -441,6 +443,7 @@
     async function loadConnections(initial = false) {
       if (updatingConnection) return;
       updatingConnection = true;
+      const finishRefresh = MyfxRefresh.start('refreshTerminalStatus');
       try {
         const previous = connectionState?.terminals[chosenPlatform()];
         connectionState = await request('/api/v1/me/connections', { cache: 'no-store' });
@@ -454,6 +457,7 @@
         }
       } finally {
         updatingConnection = false;
+        finishRefresh();
       }
     }
 
